@@ -16,6 +16,7 @@ import io.nekohasekai.sagernet.database.ProxyGroup
 import io.nekohasekai.sagernet.database.ProxyStrategyGroup
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.databinding.LayoutStrategyGroupEditBinding
+import io.nekohasekai.sagernet.ui.bottomsheet.DiversionNodePickerBottomSheet
 import io.nekohasekai.sagernet.utils.showBlur
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,8 +34,14 @@ class StrategyGroupEditActivity : ThemedActivity() {
     private var isNew: Boolean = true
     private var selectedMode: Int = ProxyStrategyGroup.TYPE_URLTEST
     private val selectedProviderIds = LinkedHashSet<Long>()
+    private val selectedExtraProxyIds = LinkedHashSet<Long>()
+    private var selectedPinnedId: Long = 0L
+    private var selectedPinnedName: String = ""
+    private var selectedPinnedUuid: String = ""
     private var allProviders: List<ProxyGroup> = emptyList()
     private var proxiesByGroup: Map<Long, List<ProxyEntity>> = emptyMap()
+    private var proxiesById: Map<Long, ProxyEntity> = emptyMap()
+    private var currentCandidates: List<ProxyEntity> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +70,17 @@ class StrategyGroupEditActivity : ThemedActivity() {
                 }
                 else -> false
             }
+        }
+
+        supportFragmentManager.setFragmentResultListener(
+            DiversionNodePickerBottomSheet.REQUEST_KEY, this
+        ) { _, bundle ->
+            val picked = bundle.getLongArray(DiversionNodePickerBottomSheet.RESULT_PROXY_IDS)
+                ?: return@setFragmentResultListener
+            selectedExtraProxyIds.clear()
+            picked.forEach { selectedExtraProxyIds.add(it) }
+            updateExtraNodesButtons()
+            updateLivePreview()
         }
 
         setupQuickRegionChips()
@@ -103,6 +121,21 @@ class StrategyGroupEditActivity : ThemedActivity() {
             updateModeParamVisibility()
         }
 
+        binding.btnPickExtraNodes.setOnClickListener {
+            DiversionNodePickerBottomSheet.newInstance(selectedExtraProxyIds)
+                .show(supportFragmentManager, DiversionNodePickerBottomSheet.TAG)
+        }
+
+        binding.btnClearExtraNodes.setOnClickListener {
+            selectedExtraProxyIds.clear()
+            updateExtraNodesButtons()
+            updateLivePreview()
+        }
+
+        binding.btnPickPinnedNode.setOnClickListener {
+            showPinnedNodeDialog()
+        }
+
         binding.editIncludeFilter.addTextChangedListener { updateLivePreview() }
         binding.editExcludeFilter.addTextChangedListener { updateLivePreview() }
     }
@@ -110,6 +143,45 @@ class StrategyGroupEditActivity : ThemedActivity() {
     private fun updateModeParamVisibility() {
         binding.urltestParamsContainer.isVisible = selectedMode != ProxyStrategyGroup.TYPE_SELECTOR
         binding.toleranceLayout.isVisible = selectedMode == ProxyStrategyGroup.TYPE_URLTEST
+        updatePinnedNodeButton()
+    }
+
+    private fun updateExtraNodesButtons() {
+        val count = selectedExtraProxyIds.size
+        binding.btnPickExtraNodes.text = getString(R.string.diversion_strategy_extra_nodes_btn, count)
+        binding.btnClearExtraNodes.isVisible = count > 0
+    }
+
+    private fun updatePinnedNodeButton() {
+        binding.btnPickPinnedNode.isVisible =
+            selectedMode == ProxyStrategyGroup.TYPE_SELECTOR && currentCandidates.isNotEmpty()
+        if (!binding.btnPickPinnedNode.isVisible) return
+
+        val resolved = currentCandidates.firstOrNull { selectedPinnedId > 0L && it.id == selectedPinnedId }
+            ?: currentCandidates.firstOrNull { selectedPinnedUuid.isNotBlank() && it.uuid == selectedPinnedUuid }
+            ?: currentCandidates.firstOrNull { selectedPinnedName.isNotBlank() && it.displayName() == selectedPinnedName }
+        val label = resolved?.displayName() ?: getString(R.string.diversion_strategy_pinned_node_auto)
+        binding.btnPickPinnedNode.text = getString(R.string.diversion_strategy_pinned_node_btn, label)
+    }
+
+    private fun showPinnedNodeDialog() {
+        val candidates = currentCandidates
+        if (candidates.isEmpty()) return
+        val groupMap = allProviders.associate { it.id to it.displayName() }
+        val labels = candidates.map { p ->
+            val gName = groupMap[p.groupId].orEmpty()
+            if (gName.isNotBlank()) "[$gName] ${p.displayName()}" else p.displayName()
+        }.toTypedArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.diversion_mode_selector)
+            .setItems(labels) { _, which ->
+                val chosen = candidates[which]
+                selectedPinnedId = chosen.id
+                selectedPinnedName = chosen.displayName()
+                selectedPinnedUuid = chosen.uuid
+                updatePinnedNodeButton()
+            }
+            .showBlur()
     }
 
     private fun loadInitialData(strategyId: Long) {
@@ -117,13 +189,17 @@ class StrategyGroupEditActivity : ThemedActivity() {
             val loaded = withContext(Dispatchers.IO) {
                 val groups = SagerDatabase.groupDao.allGroups()
                 val map = HashMap<Long, List<ProxyEntity>>()
+                val idMap = HashMap<Long, ProxyEntity>()
                 for (g in groups) {
-                    map[g.id] = SagerDatabase.proxyDao.getByGroup(g.id)
+                    val list = SagerDatabase.proxyDao.getByGroup(g.id)
+                    map[g.id] = list
+                    list.forEach { idMap[it.id] = it }
                 }
                 allProviders = groups.filter {
                     ProxyStrategyGroup.filterProxies(map[it.id].orEmpty(), "", "").isNotEmpty()
                 }
                 proxiesByGroup = map
+                proxiesById = idMap
                 if (strategyId > 0L) SagerDatabase.strategyGroupDao.getById(strategyId) else null
             }
 
@@ -132,6 +208,11 @@ class StrategyGroupEditActivity : ThemedActivity() {
                 selectedMode = loaded.strategyType
                 selectedProviderIds.clear()
                 selectedProviderIds.addAll(loaded.providerGroupIdList())
+                selectedExtraProxyIds.clear()
+                selectedExtraProxyIds.addAll(loaded.extraProxyIdList().filter { it in proxiesById })
+                selectedPinnedId = loaded.selectedProxyId
+                selectedPinnedName = loaded.selectedProxyName
+                selectedPinnedUuid = loaded.selectedProxyUuid
             } else {
                 editingGroup = ProxyStrategyGroup(
                     enabled = true,
@@ -139,9 +220,12 @@ class StrategyGroupEditActivity : ThemedActivity() {
                     interruptExistConnections = true,
                 )
                 selectedMode = ProxyStrategyGroup.TYPE_URLTEST
-                // Default-select all non-empty providers for fast multi-provider setup
                 selectedProviderIds.clear()
                 allProviders.forEach { selectedProviderIds.add(it.id) }
+                selectedExtraProxyIds.clear()
+                selectedPinnedId = 0L
+                selectedPinnedName = ""
+                selectedPinnedUuid = ""
             }
 
             binding.editStrategyName.setText(editingGroup.name)
@@ -162,6 +246,7 @@ class StrategyGroupEditActivity : ThemedActivity() {
             updateModeParamVisibility()
 
             renderProviderChips()
+            updateExtraNodesButtons()
             updateLivePreview()
         }
     }
@@ -195,10 +280,15 @@ class StrategyGroupEditActivity : ThemedActivity() {
 
         val temp = ProxyStrategyGroup(
             providerGroupIds = selectedProviderIds.joinToString(","),
+            extraProxyIds = selectedExtraProxyIds.joinToString(","),
             includeFilter = inc,
             excludeFilter = exc,
         )
-        val matched = temp.resolveCandidateProxies(proxiesByGroup = proxiesByGroup)
+        val matched = temp.resolveCandidateProxies(
+            proxiesByGroup = proxiesByGroup,
+            proxiesById = proxiesById,
+        )
+        currentCandidates = matched
         val providerHitCount = matched.map { it.groupId }.distinct().size
 
         if (matched.isEmpty()) {
@@ -214,6 +304,7 @@ class StrategyGroupEditActivity : ThemedActivity() {
             binding.filterPreviewSamples.text = if (matched.size > 6) "$samples …" else samples
             binding.filterPreviewSamples.isVisible = true
         }
+        updatePinnedNodeButton()
     }
 
     private fun saveStrategyGroup() {
@@ -222,8 +313,8 @@ class StrategyGroupEditActivity : ThemedActivity() {
             Toast.makeText(this, R.string.diversion_error_empty_name, Toast.LENGTH_SHORT).show()
             return
         }
-        if (selectedProviderIds.isEmpty()) {
-            Toast.makeText(this, R.string.diversion_error_no_providers, Toast.LENGTH_SHORT).show()
+        if (selectedProviderIds.isEmpty() && selectedExtraProxyIds.isEmpty()) {
+            Toast.makeText(this, R.string.diversion_error_no_providers_or_nodes, Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -232,13 +323,21 @@ class StrategyGroupEditActivity : ThemedActivity() {
         val tolerance = binding.editTolerance.text?.toString()?.toIntOrNull()
             ?.coerceAtLeast(10) ?: ProxyStrategyGroup.DEFAULT_TOLERANCE_MS
 
+        val pinned = currentCandidates.firstOrNull { selectedPinnedId > 0L && it.id == selectedPinnedId }
+            ?: currentCandidates.firstOrNull { selectedPinnedUuid.isNotBlank() && it.uuid == selectedPinnedUuid }
+            ?: currentCandidates.firstOrNull { selectedPinnedName.isNotBlank() && it.displayName() == selectedPinnedName }
+
         val updated = editingGroup.copy(
             name = name,
             enabled = binding.switchStrategyEnabled.isChecked,
             strategyType = selectedMode,
             providerGroupIds = selectedProviderIds.joinToString(","),
+            extraProxyIds = selectedExtraProxyIds.joinToString(","),
             includeFilter = binding.editIncludeFilter.text?.toString()?.trim().orEmpty(),
             excludeFilter = binding.editExcludeFilter.text?.toString()?.trim().orEmpty(),
+            selectedProxyId = pinned?.id ?: 0L,
+            selectedProxyName = pinned?.displayName().orEmpty(),
+            selectedProxyUuid = pinned?.uuid.orEmpty(),
             interruptExistConnections = binding.switchInterruptConn.isChecked,
             intervalSec = interval,
             toleranceMs = tolerance,

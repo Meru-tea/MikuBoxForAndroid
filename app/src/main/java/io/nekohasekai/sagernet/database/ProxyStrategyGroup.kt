@@ -97,6 +97,9 @@ data class ProxyStrategyGroup(
 
     fun outboundTag(): String = "sg-$id"
 
+    fun isPureMultiNodeGroup(): Boolean =
+        providerGroupIds.isBlank() && extraProxyIds.isNotBlank()
+
     fun displayName(): String = name.takeIf { it.isNotBlank() }
         ?: app.getString(R.string.diversion_strategy_default_name, id)
 
@@ -122,12 +125,16 @@ data class ProxyStrategyGroup(
         proxiesByGroup: Map<Long, List<ProxyEntity>>? = null,
         proxiesById: Map<Long, ProxyEntity>? = null,
     ): List<ProxyEntity> {
-        val ordered = LinkedHashMap<Long, ProxyEntity>()
+        val providerOrdered = LinkedHashMap<Long, ProxyEntity>()
         for (gid in providerGroupIdList()) {
             val list = proxiesByGroup?.get(gid) ?: SagerDatabase.proxyDao.getByGroup(gid)
             for (entity in list) {
-                ordered.putIfAbsent(entity.id, entity)
+                providerOrdered.putIfAbsent(entity.id, entity)
             }
+        }
+        val result = LinkedHashMap<Long, ProxyEntity>()
+        for (entity in filterProxies(providerOrdered.values.toList(), includeFilter, excludeFilter)) {
+            result.putIfAbsent(entity.id, entity)
         }
         val extraIds = extraProxyIdList()
         if (extraIds.isNotEmpty()) {
@@ -138,10 +145,13 @@ data class ProxyStrategyGroup(
             }
             val extrasMap = extras.associateBy { it.id }
             for (pid in extraIds) {
-                extrasMap[pid]?.let { ordered.putIfAbsent(it.id, it) }
+                val entity = extrasMap[pid] ?: continue
+                val bean = runCatching { entity.requireBean() }.getOrNull() ?: continue
+                if (bean is ConfigBean && bean.type == 0) continue
+                result.putIfAbsent(entity.id, entity)
             }
         }
-        return filterProxies(ordered.values.toList(), includeFilter, excludeFilter)
+        return result.values.toList()
     }
 
     fun resolveSelectedProxy(candidates: List<ProxyEntity>): ProxyEntity? {

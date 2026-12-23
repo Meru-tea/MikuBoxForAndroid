@@ -92,7 +92,20 @@ data class DiversionRule(
 
         TARGET_STRATEGY_GROUP -> {
             val sg = SagerDatabase.strategyGroupDao.getById(targetId)
-            sg?.displayName() ?: app.getString(R.string.diversion_target_missing)
+            if (sg == null) {
+                app.getString(R.string.diversion_target_missing)
+            } else {
+                val modeLabel = ProxyStrategyGroup.strategyTypeLabel(sg.strategyType)
+                if (sg.isPureMultiNodeGroup()) {
+                    val count = sg.extraProxyIdList().size
+                    val pinned = if (sg.strategyType == ProxyStrategyGroup.TYPE_SELECTOR && sg.selectedProxyName.isNotBlank()) {
+                        " · ${sg.selectedProxyName}"
+                    } else ""
+                    app.getString(R.string.diversion_multi_node_target_summary, count, modeLabel) + pinned
+                } else {
+                    "${sg.displayName()} ($modeLabel)"
+                }
+            }
         }
 
         else -> app.getString(R.string.diversion_target_default)

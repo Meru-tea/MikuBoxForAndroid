@@ -16,11 +16,13 @@ import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.DiversionManager
 import io.nekohasekai.sagernet.database.DiversionRule
+import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.ProxyStrategyGroup
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.databinding.LayoutDiversionRuleEditBinding
 import io.nekohasekai.sagernet.ktx.dp2px
 import io.nekohasekai.sagernet.ktx.needReload
+import io.nekohasekai.sagernet.ui.bottomsheet.DiversionNodePickerBottomSheet
 import io.nekohasekai.sagernet.utils.showBlur
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,6 +46,16 @@ class DiversionRuleEditActivity : ThemedActivity() {
     private var selectedProviderMode: Int = ProxyStrategyGroup.TYPE_URLTEST
     private var selectedTargetNameHint: String = ""
     private var selectedTargetUuidHint: String = ""
+
+    // Direct cross-provider multi-node mode (backed by a pure multi-node ProxyStrategyGroup)
+    private var isMultiNodeMode: Boolean = false
+    private var backingMultiGroupId: Long = 0L
+    private val selectedMultiProxyIds = LinkedHashSet<Long>()
+    private var selectedMultiMode: Int = ProxyStrategyGroup.TYPE_URLTEST
+    private var selectedMultiPinnedId: Long = 0L
+    private var selectedMultiPinnedName: String = ""
+    private var selectedMultiPinnedUuid: String = ""
+    private var multiNodeCandidatesCache: List<ProxyEntity> = emptyList()
 
     private val appPickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -88,6 +100,21 @@ class DiversionRuleEditActivity : ThemedActivity() {
             }
         }
 
+        supportFragmentManager.setFragmentResultListener(
+            DiversionNodePickerBottomSheet.REQUEST_KEY, this
+        ) { _, bundle ->
+            val picked = bundle.getLongArray(DiversionNodePickerBottomSheet.RESULT_PROXY_IDS)
+                ?: return@setFragmentResultListener
+            selectedMultiProxyIds.clear()
+            picked.forEach { selectedMultiProxyIds.add(it) }
+            if (selectedMultiPinnedId !in selectedMultiProxyIds) {
+                selectedMultiPinnedId = 0L
+                selectedMultiPinnedName = ""
+                selectedMultiPinnedUuid = ""
+            }
+            refreshMultiNodeUI()
+        }
+
         setupQuickDomainChips()
         setupListeners()
         loadInitialState(ruleId)
@@ -122,6 +149,12 @@ class DiversionRuleEditActivity : ThemedActivity() {
     private fun setupListeners() {
         binding.targetTypeChips.setOnCheckedStateChangeListener { _, checkedIds ->
             val id = checkedIds.firstOrNull() ?: return@setOnCheckedStateChangeListener
+            if (id == R.id.chip_target_multi_nodes) {
+                isMultiNodeMode = true
+                selectedOutboundType = DiversionRule.TARGET_STRATEGY_GROUP
+                updateTargetPickerUI()
+                return@setOnCheckedStateChangeListener
+            }
             val newType = when (id) {
                 R.id.chip_target_provider -> DiversionRule.TARGET_PROVIDER
                 R.id.chip_target_strategy -> DiversionRule.TARGET_STRATEGY_GROUP
@@ -130,13 +163,32 @@ class DiversionRuleEditActivity : ThemedActivity() {
                 R.id.chip_target_block -> DiversionRule.TARGET_BLOCK
                 else -> DiversionRule.TARGET_DEFAULT_PROXY
             }
-            if (newType != selectedOutboundType) {
+            if (isMultiNodeMode || newType != selectedOutboundType) {
+                isMultiNodeMode = false
                 selectedOutboundType = newType
                 selectedTargetId = 0L
                 selectedTargetNameHint = ""
                 selectedTargetUuidHint = ""
             }
             updateTargetPickerUI()
+        }
+
+        binding.multiNodeModeChips.setOnCheckedStateChangeListener { _, checkedIds ->
+            selectedMultiMode = when (checkedIds.firstOrNull()) {
+                R.id.chip_multi_manual -> ProxyStrategyGroup.TYPE_SELECTOR
+                R.id.chip_multi_failover -> ProxyStrategyGroup.TYPE_FAILOVER
+                else -> ProxyStrategyGroup.TYPE_URLTEST
+            }
+            updateMultiPinnedButtonVisibility()
+        }
+
+        binding.btnPickMultiNodes.setOnClickListener {
+            DiversionNodePickerBottomSheet.newInstance(selectedMultiProxyIds)
+                .show(supportFragmentManager, DiversionNodePickerBottomSheet.TAG)
+        }
+
+        binding.btnPickMultiPinnedNode.setOnClickListener {
+            showMultiNodePinDialog()
         }
 
         binding.providerModeChips.setOnCheckedStateChangeListener { _, checkedIds ->
@@ -169,9 +221,15 @@ class DiversionRuleEditActivity : ThemedActivity() {
 
     private fun loadInitialState(ruleId: Long) {
         lifecycleScope.launch {
-            val loaded = withContext(Dispatchers.IO) {
-                if (ruleId > 0L) SagerDatabase.diversionRuleDao.getById(ruleId) else null
+            val loadedPair = withContext(Dispatchers.IO) {
+                val rule = if (ruleId > 0L) SagerDatabase.diversionRuleDao.getById(ruleId) else null
+                val sg = if (rule != null && rule.outboundType == DiversionRule.TARGET_STRATEGY_GROUP && rule.targetId > 0L) {
+                    SagerDatabase.strategyGroupDao.getById(rule.targetId)
+                } else null
+                rule to sg
             }
+            val loaded = loadedPair.first
+            val loadedSg = loadedPair.second
             if (loaded != null) {
                 editingRule = loaded.copy()
                 selectedPackages.clear()
@@ -181,6 +239,20 @@ class DiversionRuleEditActivity : ThemedActivity() {
                 selectedProviderMode = loaded.providerMode
                 selectedTargetNameHint = loaded.targetNameHint
                 selectedTargetUuidHint = loaded.targetUuidHint
+
+                if (loadedSg != null && loadedSg.isPureMultiNodeGroup()) {
+                    isMultiNodeMode = true
+                    backingMultiGroupId = loadedSg.id
+                    selectedMultiProxyIds.clear()
+                    selectedMultiProxyIds.addAll(loadedSg.extraProxyIdList())
+                    selectedMultiMode = loadedSg.strategyType
+                    selectedMultiPinnedId = loadedSg.selectedProxyId
+                    selectedMultiPinnedName = loadedSg.selectedProxyName
+                    selectedMultiPinnedUuid = loadedSg.selectedProxyUuid
+                } else {
+                    isMultiNodeMode = false
+                    backingMultiGroupId = 0L
+                }
             } else {
                 val prefillPkgs = intent.getStringArrayListExtra(EXTRA_PREFILL_PACKAGES)
                 if (!prefillPkgs.isNullOrEmpty()) {
@@ -201,15 +273,26 @@ class DiversionRuleEditActivity : ThemedActivity() {
             binding.editDomains.setText(editingRule.domains)
             binding.editIp.setText(editingRule.ip)
 
-            val chipId = when (selectedOutboundType) {
-                DiversionRule.TARGET_PROVIDER -> R.id.chip_target_provider
-                DiversionRule.TARGET_STRATEGY_GROUP -> R.id.chip_target_strategy
-                DiversionRule.TARGET_PROXY -> R.id.chip_target_node
-                DiversionRule.TARGET_DIRECT -> R.id.chip_target_direct
-                DiversionRule.TARGET_BLOCK -> R.id.chip_target_block
-                else -> R.id.chip_target_default
+            val chipId = if (isMultiNodeMode) {
+                R.id.chip_target_multi_nodes
+            } else {
+                when (selectedOutboundType) {
+                    DiversionRule.TARGET_PROVIDER -> R.id.chip_target_provider
+                    DiversionRule.TARGET_STRATEGY_GROUP -> R.id.chip_target_strategy
+                    DiversionRule.TARGET_PROXY -> R.id.chip_target_node
+                    DiversionRule.TARGET_DIRECT -> R.id.chip_target_direct
+                    DiversionRule.TARGET_BLOCK -> R.id.chip_target_block
+                    else -> R.id.chip_target_default
+                }
             }
             binding.targetTypeChips.check(chipId)
+
+            val multiModeChipId = when (selectedMultiMode) {
+                ProxyStrategyGroup.TYPE_SELECTOR -> R.id.chip_multi_manual
+                ProxyStrategyGroup.TYPE_FAILOVER -> R.id.chip_multi_failover
+                else -> R.id.chip_multi_auto
+            }
+            binding.multiNodeModeChips.check(multiModeChipId)
 
             val provModeChipId = when (selectedProviderMode) {
                 ProxyStrategyGroup.TYPE_SELECTOR -> R.id.chip_prov_selector
@@ -219,19 +302,112 @@ class DiversionRuleEditActivity : ThemedActivity() {
             binding.providerModeChips.check(provModeChipId)
 
             updateTargetPickerUI()
+            refreshMultiNodeUI()
             refreshAppsSummary()
             updateHybridBanner()
         }
     }
 
+    private fun updateMultiPinnedButtonVisibility() {
+        binding.btnPickMultiPinnedNode.isVisible =
+            isMultiNodeMode && selectedMultiMode == ProxyStrategyGroup.TYPE_SELECTOR && selectedMultiProxyIds.isNotEmpty()
+    }
+
+    private fun refreshMultiNodeUI() {
+        val ids = selectedMultiProxyIds.toList()
+        if (ids.isEmpty()) {
+            multiNodeCandidatesCache = emptyList()
+            binding.btnPickMultiNodes.text = getString(R.string.diversion_multi_node_empty_hint)
+            binding.multiNodePreview.isVisible = false
+            updateMultiPinnedButtonVisibility()
+            return
+        }
+        lifecycleScope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                val entitiesMap = SagerDatabase.proxyDao.getEntities(ids).associateBy { it.id }
+                val ordered = ids.mapNotNull { entitiesMap[it] }
+                val groupNames = SagerDatabase.groupDao.allGroups().associate { it.id to it.displayName() }
+                ordered to groupNames
+            }
+            val ordered = loaded.first
+            val groupNames = loaded.second
+            multiNodeCandidatesCache = ordered
+            val validIds = ordered.map { it.id }.toSet()
+            selectedMultiProxyIds.retainAll(validIds)
+
+            val providerCount = ordered.map { it.groupId }.distinct().size
+            binding.btnPickMultiNodes.text = getString(
+                R.string.diversion_multi_node_pick_btn,
+                ordered.size,
+                providerCount
+            )
+            if (ordered.isEmpty()) {
+                binding.multiNodePreview.isVisible = false
+            } else {
+                val samples = ordered.take(6).joinToString(" · ") { p ->
+                    val gName = groupNames[p.groupId]
+                    if (!gName.isNullOrBlank()) "[$gName] ${p.displayName()}" else p.displayName()
+                }
+                binding.multiNodePreview.text = if (ordered.size > 6) "$samples …" else samples
+                binding.multiNodePreview.isVisible = true
+            }
+
+            val pinned = ordered.firstOrNull { it.id == selectedMultiPinnedId }
+                ?: ordered.firstOrNull { selectedMultiPinnedUuid.isNotBlank() && it.uuid == selectedMultiPinnedUuid }
+                ?: ordered.firstOrNull { selectedMultiPinnedName.isNotBlank() && it.displayName() == selectedMultiPinnedName }
+            if (pinned != null) {
+                selectedMultiPinnedId = pinned.id
+                selectedMultiPinnedName = pinned.displayName()
+                selectedMultiPinnedUuid = pinned.uuid
+                binding.btnPickMultiPinnedNode.text =
+                    getString(R.string.diversion_multi_node_pin_label, pinned.displayName())
+            } else {
+                binding.btnPickMultiPinnedNode.text = getString(R.string.diversion_multi_node_pin_pick)
+            }
+            updateMultiPinnedButtonVisibility()
+        }
+    }
+
+    private fun showMultiNodePinDialog() {
+        val candidates = multiNodeCandidatesCache
+        if (candidates.isEmpty()) {
+            Toast.makeText(this, R.string.diversion_multi_node_error_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        lifecycleScope.launch {
+            val groupNames = withContext(Dispatchers.IO) {
+                SagerDatabase.groupDao.allGroups().associate { it.id to it.displayName() }
+            }
+            val labels = candidates.map { p ->
+                val gName = groupNames[p.groupId].orEmpty()
+                if (gName.isNotBlank()) "[$gName] ${p.displayName()}" else p.displayName()
+            }.toTypedArray()
+            MaterialAlertDialogBuilder(this@DiversionRuleEditActivity)
+                .setTitle(R.string.diversion_multi_node_mode_manual)
+                .setItems(labels) { _, which ->
+                    val chosen = candidates[which]
+                    selectedMultiPinnedId = chosen.id
+                    selectedMultiPinnedName = chosen.displayName()
+                    selectedMultiPinnedUuid = chosen.uuid
+                    binding.btnPickMultiPinnedNode.text =
+                        getString(R.string.diversion_multi_node_pin_label, chosen.displayName())
+                }
+                .showBlur()
+        }
+    }
+
     private fun updateTargetPickerUI() {
-        val needsTargetPicker = selectedOutboundType in listOf(
+        binding.multiNodeContainer.isVisible = isMultiNodeMode
+        updateMultiPinnedButtonVisibility()
+
+        val needsTargetPicker = !isMultiNodeMode && selectedOutboundType in listOf(
             DiversionRule.TARGET_PROVIDER,
             DiversionRule.TARGET_STRATEGY_GROUP,
             DiversionRule.TARGET_PROXY,
         )
         binding.targetPickerContainer.isVisible = needsTargetPicker
-        binding.providerModeContainer.isVisible = selectedOutboundType == DiversionRule.TARGET_PROVIDER
+        binding.providerModeContainer.isVisible =
+            !isMultiNodeMode && selectedOutboundType == DiversionRule.TARGET_PROVIDER
 
         if (!needsTargetPicker) return
 
@@ -393,14 +569,21 @@ class DiversionRuleEditActivity : ThemedActivity() {
             return
         }
 
-        val needsTarget = selectedOutboundType in listOf(
-            DiversionRule.TARGET_PROVIDER,
-            DiversionRule.TARGET_STRATEGY_GROUP,
-            DiversionRule.TARGET_PROXY,
-        )
-        if (needsTarget && selectedTargetId <= 0L) {
-            Toast.makeText(this, R.string.diversion_error_no_target, Toast.LENGTH_SHORT).show()
-            return
+        if (isMultiNodeMode) {
+            if (selectedMultiProxyIds.isEmpty()) {
+                Toast.makeText(this, R.string.diversion_multi_node_error_empty, Toast.LENGTH_SHORT).show()
+                return
+            }
+        } else {
+            val needsTarget = selectedOutboundType in listOf(
+                DiversionRule.TARGET_PROVIDER,
+                DiversionRule.TARGET_STRATEGY_GROUP,
+                DiversionRule.TARGET_PROXY,
+            )
+            if (needsTarget && selectedTargetId <= 0L) {
+                Toast.makeText(this, R.string.diversion_error_no_target, Toast.LENGTH_SHORT).show()
+                return
+            }
         }
 
         val candidateRule = editingRule.copy(
@@ -409,11 +592,11 @@ class DiversionRuleEditActivity : ThemedActivity() {
             packages = selectedPackages.toSet(),
             domains = domains,
             ip = ip,
-            outboundType = selectedOutboundType,
-            targetId = selectedTargetId,
-            providerMode = selectedProviderMode,
-            targetNameHint = selectedTargetNameHint,
-            targetUuidHint = selectedTargetUuidHint,
+            outboundType = if (isMultiNodeMode) DiversionRule.TARGET_STRATEGY_GROUP else selectedOutboundType,
+            targetId = if (isMultiNodeMode) backingMultiGroupId else selectedTargetId,
+            providerMode = if (isMultiNodeMode) selectedMultiMode else selectedProviderMode,
+            targetNameHint = if (isMultiNodeMode) "" else selectedTargetNameHint,
+            targetUuidHint = if (isMultiNodeMode) "" else selectedTargetUuidHint,
         )
 
         lifecycleScope.launch {
@@ -456,6 +639,45 @@ class DiversionRuleEditActivity : ThemedActivity() {
     ) {
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
+                var ruleToSave = rule
+                if (isMultiNodeMode) {
+                    val existing = if (backingMultiGroupId > 0L) {
+                        SagerDatabase.strategyGroupDao.getById(backingMultiGroupId)
+                            ?.takeIf { it.isPureMultiNodeGroup() }
+                    } else null
+                    val sgName = rule.name.ifBlank { getString(R.string.diversion_target_multi_nodes) }
+                    val pinnedProxy = if (selectedMultiMode == ProxyStrategyGroup.TYPE_SELECTOR) {
+                        multiNodeCandidatesCache.firstOrNull {
+                            selectedMultiPinnedId > 0L && it.id == selectedMultiPinnedId
+                        } ?: multiNodeCandidatesCache.firstOrNull()
+                    } else null
+                    val sgPayload = (existing ?: ProxyStrategyGroup()).copy(
+                        name = sgName,
+                        enabled = rule.enabled,
+                        strategyType = selectedMultiMode,
+                        providerGroupIds = "",
+                        extraProxyIds = selectedMultiProxyIds.joinToString(","),
+                        includeFilter = "",
+                        excludeFilter = "",
+                        selectedProxyId = pinnedProxy?.id ?: 0L,
+                        selectedProxyName = pinnedProxy?.displayName().orEmpty(),
+                        selectedProxyUuid = pinnedProxy?.uuid.orEmpty(),
+                        interruptExistConnections = existing?.interruptExistConnections ?: true,
+                    )
+                    val savedSgId = if (existing == null) {
+                        DiversionManager.createStrategyGroup(sgPayload).id
+                    } else {
+                        DiversionManager.updateStrategyGroup(sgPayload)
+                        existing.id
+                    }
+                    backingMultiGroupId = savedSgId
+                    ruleToSave = rule.copy(
+                        outboundType = DiversionRule.TARGET_STRATEGY_GROUP,
+                        targetId = savedSgId,
+                        providerMode = selectedMultiMode,
+                    )
+                }
+
                 for ((other, overlap) in conflictsToStrip) {
                     val updatedOther = other.copy(packages = other.packages - overlap)
                     if (updatedOther.hasConditions()) {
@@ -464,10 +686,10 @@ class DiversionRuleEditActivity : ThemedActivity() {
                         DiversionManager.deleteRule(other)
                     }
                 }
-                if (rule.id <= 0L) {
-                    DiversionManager.createRule(rule)
+                if (ruleToSave.id <= 0L) {
+                    DiversionManager.createRule(ruleToSave)
                 } else {
-                    DiversionManager.updateRule(rule)
+                    DiversionManager.updateRule(ruleToSave)
                 }
             }
             if (DataStore.serviceState.connected) {

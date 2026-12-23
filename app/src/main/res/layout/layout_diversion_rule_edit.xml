@@ -119,6 +119,13 @@
                         app:singleSelection="true">
 
                         <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_target_multi_nodes"
+                            style="@style/Widget.MikuBox.Diversion.Chip.Filter"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/diversion_target_multi_nodes" />
+
+                        <com.google.android.material.chip.Chip
                             android:id="@+id/chip_target_provider"
                             style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                             android:layout_width="wrap_content"
@@ -160,6 +167,80 @@
                             android:layout_height="wrap_content"
                             android:text="@string/route_block" />
                     </com.google.android.material.chip.ChipGroup>
+
+                    <LinearLayout
+                        android:id="@+id/multi_node_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_pick_multi_nodes"
+                            style="@style/Widget.MikuBox.Diversion.Button.Tonal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/diversion_multi_node_empty_hint"
+                            app:cornerRadius="12dp" />
+
+                        <TextView
+                            android:id="@+id/multi_node_preview"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="12sp"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="@string/diversion_multi_node_mode_label"
+                            android:textColor="?attr/colorOnSurfaceVariant"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/multi_node_mode_chips"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            app:selectionRequired="true"
+                            app:singleSelection="true">
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chip_multi_auto"
+                                style="@style/Widget.MikuBox.Diversion.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/diversion_multi_node_mode_auto" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chip_multi_manual"
+                                style="@style/Widget.MikuBox.Diversion.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/diversion_multi_node_mode_manual" />
+
+                            <com.google.android.material.chip.Chip
+                                android:id="@+id/chip_multi_failover"
+                                style="@style/Widget.MikuBox.Diversion.Chip.Filter"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/diversion_mode_failover" />
+                        </com.google.android.material.chip.ChipGroup>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_pick_multi_pinned_node"
+                            style="@style/Widget.MikuBox.Diversion.Button.Outlined"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="@string/diversion_multi_node_pin_pick"
+                            android:visibility="gone"
+                            app:cornerRadius="12dp" />
+                    </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/target_picker_container"
