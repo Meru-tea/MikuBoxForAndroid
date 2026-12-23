@@ -61,6 +61,7 @@ class DiversionNodePickerBottomSheet : BottomSheetDialogFragment() {
 
     private val selectedIds = LinkedHashSet<Long>()
     private var activeProviderFilter: Long = PROVIDER_ALL
+    private var activeRegionRegex: Regex? = null
     private var searchQuery: String = ""
 
     private lateinit var adapter: PickerAdapter
@@ -171,6 +172,7 @@ class DiversionNodePickerBottomSheet : BottomSheetDialogFragment() {
             selectedIds.retainAll(proxyToProviderId.keys)
 
             renderProviderFilterChips()
+            renderRegionFilterChips()
             applyFilter()
             refreshSummary()
         }
@@ -208,12 +210,46 @@ class DiversionNodePickerBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
+    private fun renderRegionFilterChips() {
+        binding.regionFilterChips.removeAllViews()
+        val ctx = requireContext()
+        val regions = listOf(
+            getString(R.string.diversion_region_all) to null,
+            "HK / 香港" to Regex("香港|HK|Hong\\s*Kong|🇭🇰", RegexOption.IGNORE_CASE),
+            "JP / 日本" to Regex("日本|JP|Japan|Tokyo|Osaka|🇯🇵", RegexOption.IGNORE_CASE),
+            "US / 美国" to Regex("美国|美|US|USA|United\\s*States|🇺🇸", RegexOption.IGNORE_CASE),
+            "SG / 新加坡" to Regex("新加坡|狮城|SG|Singapore|🇸🇬", RegexOption.IGNORE_CASE),
+            "TW / 台湾" to Regex("台湾|台|TW|Taiwan|🇹🇼", RegexOption.IGNORE_CASE),
+            "KR / 韩国" to Regex("韩国|韩|KR|Korea|Seoul|🇰🇷", RegexOption.IGNORE_CASE),
+            "EU / 欧洲" to Regex("英国|德国|法国|荷兰|欧洲|UK|DE|FR|NL|GB|Europe|🇬🇧|🇩🇪|🇫🇷|🇳🇱", RegexOption.IGNORE_CASE),
+        )
+        for ((index, pair) in regions.withIndex()) {
+            val (label, regex) = pair
+            val chip = Chip(ctx).apply {
+                text = label
+                isCheckable = true
+                isChecked = index == 0
+                chipBackgroundColor = androidx.core.content.ContextCompat.getColorStateList(ctx, R.color.diversion_chip_bg)
+                setTextColor(androidx.core.content.ContextCompat.getColorStateList(ctx, R.color.diversion_chip_text))
+                chipStrokeColor = androidx.core.content.ContextCompat.getColorStateList(ctx, R.color.diversion_chip_stroke)
+                chipStrokeWidth = resources.displayMetrics.density
+                setOnClickListener {
+                    activeRegionRegex = regex
+                    applyFilter()
+                }
+            }
+            binding.regionFilterChips.addView(chip)
+        }
+    }
+
     private fun applyFilter() {
         val q = searchQuery.lowercase()
+        val reg = activeRegionRegex
         visibleItems = allItems.filter { item ->
             val matchProvider = activeProviderFilter == PROVIDER_ALL ||
                 item.proxy.groupId == activeProviderFilter
             if (!matchProvider) return@filter false
+            if (reg != null && !reg.containsMatchIn(item.displayName)) return@filter false
             if (q.isEmpty()) return@filter true
             item.displayName.lowercase().contains(q) ||
                 item.providerName.lowercase().contains(q) ||

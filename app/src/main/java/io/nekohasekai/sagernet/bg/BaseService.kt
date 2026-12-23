@@ -287,6 +287,25 @@ class BaseService {
                         if (DataStore.networkChangeResetConnections) {
                             Libcore.resetAllConnections(true)
                         }
+                        if (DataStore.diversionWifiAutoEnabled) {
+                            runCatching {
+                                val caps = SagerNet.connectivity.getNetworkCapabilities(it)
+                                val isWifi = caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
+                                val ssid = if (isWifi) {
+                                    @Suppress("DEPRECATION")
+                                    val wm = SagerNet.application.applicationContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+                                    @Suppress("DEPRECATION")
+                                    wm?.connectionInfo?.ssid
+                                } else null
+                                val targetScene = io.nekohasekai.sagernet.database.DiversionManager.resolveSceneForNetwork(isWifi, ssid)
+                                if (targetScene != null && targetScene != DataStore.diversionSceneMode) {
+                                    Logs.d("Wi-Fi scene auto-switch: ${DataStore.diversionSceneMode} -> $targetScene (wifi=$isWifi, ssid=$ssid)")
+                                    DataStore.diversionSceneMode = targetScene
+                                    io.nekohasekai.sagernet.widget.DiversionAppWidgetProvider.requestUpdate(SagerNet.application)
+                                    SagerNet.reloadService()
+                                }
+                            }
+                        }
                     }
                 }
             }

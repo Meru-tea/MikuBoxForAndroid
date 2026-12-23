@@ -130,14 +130,19 @@ fun buildConfig(
         return list
     }
 
-    val diversionRules = if (forTest) listOf() else DiversionManager.getEnabledRules().filter { it.hasConditions() }
-    val enabledStrategyGroups = if (forTest) listOf() else DiversionManager.getEnabledStrategyGroups()
+    val diversionScene = if (forTest) DiversionManager.SCENE_NORMAL else DataStore.diversionSceneMode
+    val diversionRules = if (forTest || diversionScene == DiversionManager.SCENE_BYPASS) {
+        listOf()
+    } else {
+        DiversionManager.getEnabledRules().filter { it.hasConditions() }
+    }
+    val enabledStrategyGroups = if (forTest || diversionScene == DiversionManager.SCENE_BYPASS) {
+        listOf()
+    } else {
+        DiversionManager.getEnabledStrategyGroups()
+    }
     val needDiversionClashApi = !forTest && !forExport && (
-        enabledStrategyGroups.isNotEmpty() ||
-            diversionRules.any {
-                it.outboundType == DiversionRule.TARGET_PROVIDER ||
-                    it.outboundType == DiversionRule.TARGET_STRATEGY_GROUP
-            }
+        enabledStrategyGroups.isNotEmpty() || diversionRules.isNotEmpty()
         )
 
     val extraRules = if (forTest) listOf() else SagerDatabase.rulesDao.enabledRules()
@@ -761,18 +766,31 @@ fun buildConfig(
                                 server = "dns-remote"
                             }
 
-                            outbound = when (dRule.outboundType) {
+                            val isRuleStrict = diversionScene == DiversionManager.SCENE_STRICT ||
+                                DiversionManager.isRuleStrictMode(dRule.id)
+                            val resolvedOutbound: String? = when (dRule.outboundType) {
                                 DiversionRule.TARGET_DEFAULT_PROXY -> TAG_PROXY
-                                DiversionRule.TARGET_PROXY -> diversionSingleProxyTags[dRule.id] ?: TAG_PROXY
+                                DiversionRule.TARGET_PROXY -> diversionSingleProxyTags[dRule.id]
+                                    ?: if (isRuleStrict) null else TAG_PROXY
                                 DiversionRule.TARGET_PROVIDER -> {
                                     val pt = ProxyStrategyGroup.providerOutboundTag(dRule.targetId, dRule.providerMode)
-                                    if (pt in builtGroupTags) pt else TAG_PROXY
+                                    if (pt in builtGroupTags) pt else if (isRuleStrict) null else TAG_PROXY
                                 }
                                 DiversionRule.TARGET_STRATEGY_GROUP -> {
                                     val st = "sg-${dRule.targetId}"
-                                    if (st in builtGroupTags) st else TAG_PROXY
+                                    if (st in builtGroupTags) st else if (isRuleStrict) null else TAG_PROXY
                                 }
                                 else -> TAG_PROXY
+                            }
+                            if (resolvedOutbound == null) {
+                                userDNSRuleList += makeDiversionDnsRuleObj().apply {
+                                    server = "dns-block"
+                                    disable_cache = true
+                                }
+                                outbound = null
+                                action = "reject"
+                            } else {
+                                outbound = resolvedOutbound
                             }
                         }
                     }

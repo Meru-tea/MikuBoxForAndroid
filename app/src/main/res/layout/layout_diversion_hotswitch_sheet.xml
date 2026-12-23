@@ -53,6 +53,18 @@
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_sheet_exit_ip"
+            style="@style/Widget.MikuBox.Diversion.Button.Outlined"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="6dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="@string/diversion_exit_ip_short"
+            android:textSize="12sp"
+            app:cornerRadius="12dp" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_sheet_test"
             style="@style/Widget.MikuBox.Diversion.Button.Tonal"
             android:layout_width="wrap_content"

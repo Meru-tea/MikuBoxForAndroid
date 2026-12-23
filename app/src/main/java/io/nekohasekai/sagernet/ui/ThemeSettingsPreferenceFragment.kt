@@ -262,60 +262,8 @@ class ThemeSettingsPreferenceFragment : PreferenceFragmentCompat() {
         updateSheetBannerState()
 
         findPreference<CustomBannerPreference>("key_check_update")?.setOnPreferenceClickListener {
-            val jsonUrl = "https://raw.githubusercontent.com/HatsuneMikuUwU/MikuBoxForAndroid/refs/heads/UwU/update/update.json"
-            
-            snackbar(getString(R.string.check_update_checking)).show()
-            
-            thread {
-                try {
-                    val jsonStr = URL(jsonUrl).readText()
-                    val jsonObject = JSONObject(jsonStr)
-                    
-                    val remoteVersion = jsonObject.optString("latestVersion", "")
-                    val remotePreVersion = jsonObject.optString("latestPreVersion", "") 
-                    val downloadUrl = jsonObject.optString("url", "")
-                    
-                    val localVersion = BuildConfig.VERSION_NAME
-                    val localPreVersion = runCatching { BuildConfig.PRE_VERSION_NAME }.getOrDefault("") ?: ""
-                    
-                    var hasUpdate = false
-
-                    if (remoteVersion.isNotEmpty() && remoteVersion != localVersion) {
-                        hasUpdate = true
-                    } else {
-                        if (remotePreVersion.isNotEmpty() && remotePreVersion != localPreVersion) {
-                            hasUpdate = true
-                        }
-                    }
-                    
-                    val displayRemote = if (remotePreVersion.isNotEmpty()) "$remoteVersion-$remotePreVersion" else remoteVersion
-                    val displayLocal = if (localPreVersion.isNotEmpty()) "$localVersion-$localPreVersion" else localVersion
-
-                    activity?.runOnUiThread {
-                        if (hasUpdate) {
-                             MaterialAlertDialogBuilder(requireContext())
-                                .setTitle(R.string.update_available_title)
-                                .setMessage(getString(R.string.update_available_message, displayRemote, displayLocal))
-                                .setPositiveButton(R.string.action_update_now) { _, _ ->
-                                    try {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl))
-                                        startActivity(intent)
-                                    } catch (e: Exception) {
-                                        snackbar(getString(R.string.error_open_link)).show()
-                                    }
-                                }
-                                .setNegativeButton(R.string.action_later, null)
-                                .showBlur()
-                        } else {
-                            snackbar(getString(R.string.update_not_available_message, displayLocal)).show()
-                        }
-                    }
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                    activity?.runOnUiThread {
-                        snackbar(getString(R.string.check_update_failed, e.message)).show()
-                    }
-                }
+            activity?.let { act ->
+                io.nekohasekai.sagernet.utils.GitHubUpdateChecker.checkAndPrompt(act)
             }
             true
         }

@@ -16,6 +16,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.chip.Chip
 import com.google.android.material.color.MaterialColors
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import io.nekohasekai.sagernet.utils.showBlur
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.DiversionManager
@@ -127,6 +129,25 @@ class DiversionHotSwitchBottomSheet : BottomSheetDialogFragment() {
 
         binding.btnSheetTest.setOnClickListener {
             runGroupLatencyTest()
+        }
+
+        binding.btnSheetExitIp.setOnClickListener {
+            binding.btnSheetExitIp.isEnabled = false
+            Toast.makeText(requireContext(), R.string.diversion_exit_ip_checking, Toast.LENGTH_SHORT).show()
+            lifecycleScope.launch {
+                val info = DiversionClashApi.probeExitIp()
+                if (_binding == null || !isAdded) return@launch
+                binding.btnSheetExitIp.isEnabled = true
+                if (info != null) {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.diversion_exit_ip_title)
+                        .setMessage(info.formatted())
+                        .setPositiveButton(android.R.string.ok, null)
+                        .showBlur()
+                } else {
+                    Toast.makeText(requireContext(), R.string.diversion_exit_ip_failed, Toast.LENGTH_SHORT).show()
+                }
+            }
         }
 
         loadData()

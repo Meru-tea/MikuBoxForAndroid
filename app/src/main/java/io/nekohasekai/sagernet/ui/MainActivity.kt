@@ -469,8 +469,16 @@ class MainActivity : ThemedActivity(),
         }
     }
 
+    companion object {
+        const val EXTRA_OPEN_DIVERSION = "open_diversion"
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_DIVERSION, false)) {
+            displayFragmentWithId(R.id.nav_diversion)
+            return
+        }
         val uri = intent.data ?: return
         runOnDefaultDispatcher {
             if (uri.scheme == "sn" && uri.host == "subscription" || uri.scheme == "clash") {

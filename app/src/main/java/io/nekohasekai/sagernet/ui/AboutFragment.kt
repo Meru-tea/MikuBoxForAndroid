@@ -119,9 +119,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                                 .text(R.string.app_version)
                                 .subText(SagerNet.appVersionNameForDisplay)
                                 .setOnClickAction {
-                                    requireContext().launchCustomTab(
-                                        "https://github.com/HatsuneMikuUwU/MikuBoxForAndroid/releases"
-                                    )
+                                    io.nekohasekai.sagernet.utils.GitHubUpdateChecker.checkAndPrompt(requireActivity())
                                 }
                                 .build())
                         .addItem(
@@ -209,7 +207,7 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
                                 .subText(R.string.github)
                                 .setOnClickAction {
                                     requireContext().launchCustomTab(
-                                        "https://github.com/HatsuneMikuUwU/MikuBoxForAndroid"
+                                        "https://github.com/Meru-tea/MikuBoxForAndroid"
                                     )
                                 }
                                 .build())

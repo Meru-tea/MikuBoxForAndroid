@@ -1,7 +1,13 @@
 package io.nekohasekai.sagernet.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Drawable
+import android.net.wifi.WifiManager
+import android.widget.EditText
+import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -41,7 +47,9 @@ import io.nekohasekai.sagernet.ktx.needReload
 import io.nekohasekai.sagernet.ktx.onMainDispatcher
 import io.nekohasekai.sagernet.ktx.runOnDefaultDispatcher
 import io.nekohasekai.sagernet.ui.bottomsheet.DiversionHotSwitchBottomSheet
+import io.nekohasekai.sagernet.utils.DiversionBackupManager
 import io.nekohasekai.sagernet.utils.DiversionClashApi
+import io.nekohasekai.sagernet.widget.DiversionAppWidgetProvider
 import io.nekohasekai.sagernet.utils.PackageCache
 import io.nekohasekai.sagernet.utils.showBlur
 import io.nekohasekai.sagernet.widget.ListListener
@@ -61,6 +69,49 @@ class DiversionFragment : ToolbarFragment(R.layout.layout_diversion),
 
     private lateinit var tabLayout: TabLayout
     private lateinit var viewPager: ViewPager2
+    private var pendingExportSanitize: Boolean = false
+
+    private val exportJsonLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        viewLifecycleOwner.lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = DiversionBackupManager.exportJson(pendingExportSanitize)
+                    requireContext().contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(json.toByteArray(Charsets.UTF_8))
+                    }
+                    true
+                }.getOrDefault(false)
+            }
+            if (!isAdded) return@launch
+            Toast.makeText(
+                requireContext(),
+                if (ok) R.string.diversion_export_success else R.string.diversion_export_failed,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private val importJsonLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        viewLifecycleOwner.lifecycleScope.launch {
+            val content = withContext(Dispatchers.IO) {
+                runCatching {
+                    requireContext().contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                }.getOrNull()
+            }
+            if (!isAdded) return@launch
+            if (content.isNullOrBlank()) {
+                Toast.makeText(requireContext(), R.string.diversion_import_failed, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            promptImportMode(content)
+        }
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -89,8 +140,28 @@ class DiversionFragment : ToolbarFragment(R.layout.layout_diversion),
                     startActivity(Intent(requireContext(), StrategyGroupEditActivity::class.java))
                     true
                 }
+                R.id.action_diversion_inspector -> {
+                    startActivity(Intent(requireContext(), DiversionInspectorActivity::class.java))
+                    true
+                }
                 R.id.action_diversion_presets -> {
                     showPresetsDialog()
+                    true
+                }
+                R.id.action_diversion_scene -> {
+                    showScenePickerDialog()
+                    true
+                }
+                R.id.action_diversion_wifi_scene -> {
+                    showWifiSceneDialog()
+                    true
+                }
+                R.id.action_diversion_export -> {
+                    showExportDialog()
+                    true
+                }
+                R.id.action_diversion_import -> {
+                    importJsonLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                     true
                 }
                 else -> false
@@ -186,6 +257,186 @@ class DiversionFragment : ToolbarFragment(R.layout.layout_diversion),
                             needReload()
                         }
                     }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .showBlur()
+    }
+
+    private fun showScenePickerDialog() {
+        val scenes = arrayOf(
+            DiversionManager.sceneLabel(DiversionManager.SCENE_NORMAL),
+            DiversionManager.sceneLabel(DiversionManager.SCENE_STRICT),
+            DiversionManager.sceneLabel(DiversionManager.SCENE_BYPASS),
+        )
+        val current = DataStore.diversionSceneMode.coerceIn(0, 2)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.diversion_action_scene)
+            .setSingleChoiceItems(scenes, current) { dialog, which ->
+                DataStore.diversionSceneMode = which
+                DiversionAppWidgetProvider.requestUpdate(requireContext())
+                if (DataStore.serviceState.connected) needReload()
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.diversion_scene_switched, scenes[which]),
+                    Toast.LENGTH_SHORT
+                ).show()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .showBlur()
+    }
+
+    private fun showExportDialog() {
+        val options = arrayOf(
+            getString(R.string.diversion_export_full_file),
+            getString(R.string.diversion_export_sanitized_file),
+            getString(R.string.diversion_export_sanitized_clipboard),
+        )
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.diversion_action_export)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        pendingExportSanitize = false
+                        exportJsonLauncher.launch("mikubox-diversion-backup.json")
+                    }
+                    1 -> {
+                        pendingExportSanitize = true
+                        exportJsonLauncher.launch("mikubox-diversion-share.json")
+                    }
+                    2 -> {
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            val json = withContext(Dispatchers.IO) {
+                                DiversionBackupManager.exportJson(sanitize = true)
+                            }
+                            if (!isAdded) return@launch
+                            val cm = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cm.setPrimaryClip(ClipData.newPlainText("MikuBox Diversion", json))
+                            Toast.makeText(requireContext(), R.string.diversion_export_copied, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .showBlur()
+    }
+
+    private fun promptImportMode(jsonContent: String) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.diversion_action_import)
+            .setMessage(R.string.diversion_import_mode_msg)
+            .setPositiveButton(R.string.diversion_import_merge) { _, _ ->
+                executeImport(jsonContent, replace = false)
+            }
+            .setNeutralButton(R.string.diversion_import_replace) { _, _ ->
+                executeImport(jsonContent, replace = true)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .showBlur()
+    }
+
+    private fun executeImport(jsonContent: String, replace: Boolean) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { DiversionBackupManager.importJson(jsonContent, replace) }.getOrNull()
+            }
+            if (!isAdded) return@launch
+            if (result == null) {
+                Toast.makeText(requireContext(), R.string.diversion_import_failed, Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(
+                    requireContext(),
+                    getString(
+                        R.string.diversion_import_success,
+                        result.importedRules,
+                        result.importedStrategyGroups,
+                        result.unmatchedTargets
+                    ),
+                    Toast.LENGTH_LONG
+                ).show()
+                if (DataStore.serviceState.connected) needReload()
+                notifyChildTabsRefresh()
+            }
+        }
+    }
+
+    private fun showWifiSceneDialog() {
+        val rules = DiversionManager.getWifiSceneRules().toMutableList()
+        val autoEnabled = DataStore.diversionWifiAutoEnabled
+        val cellularLabel = DiversionManager.sceneLabel(DataStore.diversionWifiCellularScene)
+        val items = mutableListOf<String>()
+        items.add(
+            getString(
+                if (autoEnabled) R.string.diversion_wifi_toggle_on else R.string.diversion_wifi_toggle_off
+            )
+        )
+        items.add(getString(R.string.diversion_wifi_cellular_default, cellularLabel))
+        items.add(getString(R.string.diversion_wifi_add_rule))
+        for (r in rules) {
+            items.add("Wi-Fi: ${r.ssid} → ${DiversionManager.sceneLabel(r.sceneMode)}")
+        }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.diversion_action_wifi_scene)
+            .setItems(items.toTypedArray()) { _, which ->
+                when (which) {
+                    0 -> {
+                        DataStore.diversionWifiAutoEnabled = !autoEnabled
+                        showWifiSceneDialog()
+                    }
+                    1 -> {
+                        val next = DiversionManager.nextSceneMode(DataStore.diversionWifiCellularScene)
+                        DataStore.diversionWifiCellularScene = next
+                        showWifiSceneDialog()
+                    }
+                    2 -> showAddWifiSceneRuleDialog(rules)
+                    else -> {
+                        val idx = which - 3
+                        if (idx in rules.indices) {
+                            rules.removeAt(idx)
+                            DiversionManager.saveWifiSceneRules(rules)
+                            showWifiSceneDialog()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.ok, null)
+            .showBlur()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun showAddWifiSceneRuleDialog(existing: MutableList<DiversionManager.WifiSceneRule>) {
+        val input = EditText(requireContext()).apply {
+            hint = getString(R.string.diversion_wifi_ssid_hint)
+            val wm = requireContext().applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            val curSsid = runCatching {
+                wm?.connectionInfo?.ssid?.trim()?.removeSurrounding("\"")
+            }.getOrNull()
+            if (!curSsid.isNullOrBlank() && curSsid != "<unknown ssid>") {
+                setText(curSsid)
+            }
+        }
+        val scenes = arrayOf(
+            DiversionManager.sceneLabel(DiversionManager.SCENE_NORMAL),
+            DiversionManager.sceneLabel(DiversionManager.SCENE_STRICT),
+            DiversionManager.sceneLabel(DiversionManager.SCENE_BYPASS),
+        )
+        var pickedScene = DiversionManager.SCENE_BYPASS
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.diversion_wifi_add_rule)
+            .setView(input)
+            .setSingleChoiceItems(scenes, pickedScene) { _, which ->
+                pickedScene = which
+            }
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val ssid = input.text?.toString()?.trim().orEmpty()
+                if (ssid.isNotEmpty()) {
+                    existing.removeAll { it.ssid.equals(ssid, ignoreCase = true) }
+                    existing.add(DiversionManager.WifiSceneRule(ssid, pickedScene))
+                    DiversionManager.saveWifiSceneRules(existing)
+                    showWifiSceneDialog()
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -484,7 +735,12 @@ class DiversionRulesTabFragment : Fragment() {
                 }
 
                 // Interactive Outbound Pill with live node & latency
-                b.outboundTitle.text = rule.displayTarget()
+                val isStrict = DiversionManager.isRuleStrictMode(rule.id)
+                b.outboundTitle.text = if (isStrict) {
+                    "${rule.displayTarget()} · ${getString(R.string.diversion_strict_badge)}"
+                } else {
+                    rule.displayTarget()
+                }
                 val snapshot = parentDiversion?.runtimeSnapshot
                 val groupTag = rule.runtimeGroupTag()
                 if (snapshot != null && groupTag != null && snapshot.proxies.containsKey(groupTag)) {

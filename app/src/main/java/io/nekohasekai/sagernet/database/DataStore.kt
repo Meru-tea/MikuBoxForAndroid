@@ -213,6 +213,11 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var runtimeClashApiSecret by configurationStore.string(Key.RUNTIME_CLASH_API_SECRET) { "" }
     var runtimeOutboundTagMap by configurationStore.string(Key.RUNTIME_OUTBOUND_TAG_MAP) { "" }
 
+    var diversionSceneMode by configurationStore.int(Key.DIVERSION_SCENE_MODE) { 0 }
+    var diversionWifiAutoEnabled by configurationStore.boolean(Key.DIVERSION_WIFI_AUTO_ENABLED) { false }
+    var diversionWifiScenesJson by configurationStore.string(Key.DIVERSION_WIFI_SCENES_JSON) { "" }
+    var diversionWifiCellularScene by configurationStore.int(Key.DIVERSION_WIFI_CELLULAR_SCENE) { 0 }
+
     // protocol
 
     var globalAllowInsecure by configurationStore.boolean(Key.GLOBAL_ALLOW_INSECURE) { false }

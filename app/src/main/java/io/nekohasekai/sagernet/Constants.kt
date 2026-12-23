@@ -171,6 +171,11 @@ object Key {
     const val RUNTIME_CLASH_API_ADDR = "runtimeClashApiAddr"
     const val RUNTIME_CLASH_API_SECRET = "runtimeClashApiSecret"
     const val RUNTIME_OUTBOUND_TAG_MAP = "runtimeOutboundTagMap"
+
+    const val DIVERSION_SCENE_MODE = "diversionSceneMode"
+    const val DIVERSION_WIFI_AUTO_ENABLED = "diversionWifiAutoEnabled"
+    const val DIVERSION_WIFI_SCENES_JSON = "diversionWifiScenesJson"
+    const val DIVERSION_WIFI_CELLULAR_SCENE = "diversionWifiCellularScene"
 }
 
 object TunImplementation {

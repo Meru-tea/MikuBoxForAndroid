@@ -3,6 +3,8 @@ package io.nekohasekai.sagernet.database
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.ktx.app
 import io.nekohasekai.sagernet.utils.PackageCache
+import moe.matsuri.nb4a.utils.listByLineOrComma
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.CopyOnWriteArraySet
 
@@ -375,4 +377,260 @@ object DiversionManager {
         ) return true
         return getEnabledStrategyGroups().isNotEmpty()
     }
+
+    // --- Diversion Scene Modes (NORMAL / STRICT / BYPASS) ---
+
+    const val SCENE_NORMAL = 0
+    const val SCENE_STRICT = 1
+    const val SCENE_BYPASS = 2
+
+    fun sceneLabel(scene: Int): String = when (scene) {
+        SCENE_STRICT -> app.getString(R.string.diversion_scene_strict)
+        SCENE_BYPASS -> app.getString(R.string.diversion_scene_bypass)
+        else -> app.getString(R.string.diversion_scene_normal)
+    }
+
+    fun nextSceneMode(current: Int): Int = when (current) {
+        SCENE_NORMAL -> SCENE_STRICT
+        SCENE_STRICT -> SCENE_BYPASS
+        else -> SCENE_NORMAL
+    }
+
+    // --- Per-rule Strict / Fail-Closed Mode (stored in configurationStore, zero DB migration) ---
+
+    private fun strictRuleKey(ruleId: Long) = "diversion_rule_strict_$ruleId"
+
+    fun isRuleStrictMode(ruleId: Long): Boolean {
+        if (ruleId <= 0L) return false
+        return DataStore.configurationStore.getBoolean(strictRuleKey(ruleId), false)
+    }
+
+    fun setRuleStrictMode(ruleId: Long, enabled: Boolean) {
+        if (ruleId <= 0L) return
+        DataStore.configurationStore.putBoolean(strictRuleKey(ruleId), enabled)
+        notifyChanged()
+    }
+
+    fun removeRuleStrictMode(ruleId: Long) {
+        if (ruleId <= 0L) return
+        DataStore.configurationStore.putBoolean(strictRuleKey(ruleId), false)
+    }
+
+    // --- Wi-Fi SSID Automatic Scene Switching ---
+
+    data class WifiSceneRule(
+        val ssid: String,
+        val sceneMode: Int,
+    )
+
+    fun getWifiSceneRules(): List<WifiSceneRule> {
+        val raw = DataStore.diversionWifiScenesJson
+        if (raw.isBlank()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            val list = mutableListOf<WifiSceneRule>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val ssid = obj.optString("ssid", "").trim()
+                if (ssid.isNotEmpty()) {
+                    list.add(WifiSceneRule(ssid, obj.optInt("sceneMode", SCENE_NORMAL)))
+                }
+            }
+            list
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveWifiSceneRules(rules: List<WifiSceneRule>) {
+        val arr = JSONArray()
+        for (r in rules) {
+            val ssid = r.ssid.trim()
+            if (ssid.isEmpty()) continue
+            arr.put(JSONObject().apply {
+                put("ssid", ssid)
+                put("sceneMode", r.sceneMode)
+            })
+        }
+        DataStore.diversionWifiScenesJson = arr.toString()
+        notifyChanged()
+    }
+
+    fun resolveSceneForNetwork(isWifi: Boolean, ssid: String?): Int? {
+        if (!DataStore.diversionWifiAutoEnabled) return null
+        if (isWifi) {
+            val clean = ssid?.trim()?.removeSurrounding("\"")?.takeIf {
+                it.isNotEmpty() && it != "<unknown ssid>"
+            } ?: return null
+            val matched = getWifiSceneRules().firstOrNull {
+                it.ssid.equals(clean, ignoreCase = true)
+            }
+            if (matched != null) return matched.sceneMode
+        }
+        return DataStore.diversionWifiCellularScene
+    }
+
+    // --- Offline Route Simulator (Route Tester) ---
+
+    data class RouteTestResult(
+        val matchedRule: DiversionRule?,
+        val matchReason: String,
+        val resolvedOutboundLabel: String,
+        val strictFailClosed: Boolean,
+        val sceneBypassed: Boolean,
+    )
+
+    fun simulateRoute(
+        packageName: String?,
+        domain: String?,
+        ip: String?,
+    ): RouteTestResult {
+        val scene = DataStore.diversionSceneMode
+        if (scene == SCENE_BYPASS) {
+            return RouteTestResult(
+                matchedRule = null,
+                matchReason = app.getString(R.string.diversion_tester_scene_bypassed),
+                resolvedOutboundLabel = app.getString(R.string.diversion_target_default),
+                strictFailClosed = false,
+                sceneBypassed = true,
+            )
+        }
+        val cleanPkg = packageName?.trim().orEmpty()
+        val cleanDomain = domain?.trim()?.lowercase().orEmpty()
+        val cleanIp = ip?.trim().orEmpty()
+
+        val rules = getEnabledRules().filter { it.hasConditions() }
+        for (rule in rules) {
+            val reasons = mutableListOf<String>()
+
+            // 1. Package condition
+            if (rule.packages.isNotEmpty()) {
+                if (cleanPkg.isEmpty() || cleanPkg !in rule.packages) continue
+                reasons.add("App: $cleanPkg")
+            }
+
+            // 2. Domain condition
+            if (rule.domains.isNotBlank()) {
+                if (cleanDomain.isEmpty()) continue
+                val matchedEntry = matchDomainRule(cleanDomain, rule.domains.listByLineOrComma())
+                    ?: continue
+                reasons.add("Domain: $matchedEntry")
+            }
+
+            // 3. IP condition
+            if (rule.ip.isNotBlank()) {
+                if (cleanIp.isEmpty()) continue
+                val matchedIp = matchIpRule(cleanIp, rule.ip.listByLineOrComma())
+                    ?: continue
+                reasons.add("IP: $matchedIp")
+            }
+
+            val isStrict = scene == SCENE_STRICT || isRuleStrictMode(rule.id)
+            val targetHasNodes = checkRuleHasAvailableNodes(rule)
+            val failClosed = isStrict && !targetHasNodes &&
+                rule.outboundType in listOf(
+                    DiversionRule.TARGET_PROVIDER,
+                    DiversionRule.TARGET_STRATEGY_GROUP,
+                    DiversionRule.TARGET_PROXY
+                )
+            val outboundLabel = if (failClosed) {
+                "${app.getString(R.string.route_block)} (${app.getString(R.string.diversion_strict_badge)})"
+            } else {
+                rule.displayTarget()
+            }
+            return RouteTestResult(
+                matchedRule = rule,
+                matchReason = reasons.joinToString(" AND "),
+                resolvedOutboundLabel = outboundLabel,
+                strictFailClosed = failClosed,
+                sceneBypassed = false,
+            )
+        }
+
+        return RouteTestResult(
+            matchedRule = null,
+            matchReason = app.getString(R.string.diversion_tester_no_match_reason),
+            resolvedOutboundLabel = app.getString(R.string.diversion_target_default),
+            strictFailClosed = false,
+            sceneBypassed = false,
+        )
+    }
+
+    private fun checkRuleHasAvailableNodes(rule: DiversionRule): Boolean = when (rule.outboundType) {
+        DiversionRule.TARGET_PROXY -> SagerDatabase.proxyDao.getById(rule.targetId) != null
+        DiversionRule.TARGET_PROVIDER -> ProxyStrategyGroup.filterProxies(
+            SagerDatabase.proxyDao.getByGroup(rule.targetId), "", ""
+        ).isNotEmpty()
+        DiversionRule.TARGET_STRATEGY_GROUP -> SagerDatabase.strategyGroupDao.getById(rule.targetId)
+            ?.resolveCandidateProxies()?.isNotEmpty() == true
+        else -> true
+    }
+
+    private fun matchDomainRule(host: String, entries: List<String>): String? {
+        for (raw in entries) {
+            val e = raw.trim()
+            if (e.isEmpty()) continue
+            val lower = e.lowercase()
+            when {
+                lower.startsWith("full:") -> {
+                    val v = lower.removePrefix("full:")
+                    if (host == v) return e
+                }
+                lower.startsWith("domain:") -> {
+                    val v = lower.removePrefix("domain:")
+                    if (host == v || host.endsWith(".$v")) return e
+                }
+                lower.startsWith("keyword:") -> {
+                    val v = lower.removePrefix("keyword:")
+                    if (v.isNotEmpty() && host.contains(v)) return e
+                }
+                lower.startsWith("regexp:") -> {
+                    val v = e.substringAfter(":")
+                    if (runCatching { Regex(v, RegexOption.IGNORE_CASE).containsMatchIn(host) }.getOrDefault(false)) {
+                        return e
+                    }
+                }
+                lower.startsWith("geosite:") -> {
+                    val tag = lower.removePrefix("geosite:")
+                    if (tag.isNotEmpty() && host.contains(tag)) return "$e (approx)"
+                }
+                else -> {
+                    if (host == lower || host.endsWith(".$lower")) return e
+                }
+            }
+        }
+        return null
+    }
+
+    private fun matchIpRule(ip: String, entries: List<String>): String? {
+        for (raw in entries) {
+            val e = raw.trim()
+            if (e.isEmpty()) continue
+            if (e.equals(ip, ignoreCase = true)) return e
+            if (e.contains("/") && isIpInCidr(ip, e)) return e
+        }
+        return null
+    }
+
+    private fun isIpInCidr(ip: String, cidr: String): Boolean {
+        return runCatching {
+            val parts = cidr.split("/")
+            if (parts.size != 2) return false
+            val prefix = parts[1].toInt()
+            val ipBytes = java.net.InetAddress.getByName(ip).address
+            val netBytes = java.net.InetAddress.getByName(parts[0]).address
+            if (ipBytes.size != netBytes.size) return false
+            val fullBytes = prefix / 8
+            val remBits = prefix % 8
+            for (i in 0 until fullBytes) {
+                if (ipBytes[i] != netBytes[i]) return false
+            }
+            if (remBits > 0 && fullBytes < ipBytes.size) {
+                val mask = (0xFF shl (8 - remBits)) and 0xFF
+                if ((ipBytes[fullBytes].toInt() and mask) != (netBytes[fullBytes].toInt() and mask)) {
+                    return false
+                }
+            }
+            true
+        }.getOrDefault(false)
+    }
+
 }

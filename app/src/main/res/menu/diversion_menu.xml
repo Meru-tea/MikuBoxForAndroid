@@ -2,6 +2,11 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_diversion_inspector"
+        android:icon="@drawable/ic_baseline_shutter_speed_24"
+        android:title="@string/diversion_inspector_title"
+        app:showAsAction="ifRoom" />
+    <item
         android:id="@+id/action_diversion_refresh"
         android:icon="@drawable/ic_baseline_refresh_24"
         android:title="@string/diversion_action_refresh_status"
@@ -10,7 +15,7 @@
         android:id="@+id/action_diversion_quick_assign"
         android:icon="@drawable/ic_baseline_android_24"
         android:title="@string/diversion_action_quick_assign"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
     <item
         android:id="@+id/action_diversion_new_rule"
         android:icon="@drawable/ic_baseline_add_road_24"
@@ -25,5 +30,21 @@
         android:id="@+id/action_diversion_presets"
         android:icon="@drawable/ic_av_playlist_add"
         android:title="@string/diversion_action_presets"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_diversion_scene"
+        android:title="@string/diversion_action_scene"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_diversion_wifi_scene"
+        android:title="@string/diversion_action_wifi_scene"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_diversion_export"
+        android:title="@string/diversion_action_export"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_diversion_import"
+        android:title="@string/diversion_action_import"
         app:showAsAction="never" />
 </menu>

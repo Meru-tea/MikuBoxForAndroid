@@ -56,6 +56,9 @@ class DiversionRuleEditActivity : ThemedActivity() {
     private var selectedMultiPinnedName: String = ""
     private var selectedMultiPinnedUuid: String = ""
     private var multiNodeCandidatesCache: List<ProxyEntity> = emptyList()
+    private var selectedMultiIntervalSec: Int = ProxyStrategyGroup.DEFAULT_INTERVAL_SEC
+    private var selectedMultiToleranceMs: Int = ProxyStrategyGroup.DEFAULT_TOLERANCE_MS
+    private var strictModeEnabled: Boolean = false
 
     private val appPickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -249,6 +252,8 @@ class DiversionRuleEditActivity : ThemedActivity() {
                     selectedMultiPinnedId = loadedSg.selectedProxyId
                     selectedMultiPinnedName = loadedSg.selectedProxyName
                     selectedMultiPinnedUuid = loadedSg.selectedProxyUuid
+                    selectedMultiIntervalSec = loadedSg.intervalSec
+                    selectedMultiToleranceMs = loadedSg.toleranceMs
                 } else {
                     isMultiNodeMode = false
                     backingMultiGroupId = 0L
@@ -268,8 +273,12 @@ class DiversionRuleEditActivity : ThemedActivity() {
                 editingRule = DiversionRule(enabled = true)
             }
 
+            strictModeEnabled = if (editingRule.id > 0L) DiversionManager.isRuleStrictMode(editingRule.id) else false
             binding.editName.setText(editingRule.name)
             binding.switchEnabled.isChecked = editingRule.enabled
+            binding.switchStrictMode.isChecked = strictModeEnabled
+            binding.editMultiInterval.setText(selectedMultiIntervalSec.toString())
+            binding.editMultiTolerance.setText(selectedMultiToleranceMs.toString())
             binding.editDomains.setText(editingRule.domains)
             binding.editIp.setText(editingRule.ip)
 
@@ -311,6 +320,10 @@ class DiversionRuleEditActivity : ThemedActivity() {
     private fun updateMultiPinnedButtonVisibility() {
         binding.btnPickMultiPinnedNode.isVisible =
             isMultiNodeMode && selectedMultiMode == ProxyStrategyGroup.TYPE_SELECTOR && selectedMultiProxyIds.isNotEmpty()
+        binding.multiNodeUrltestParams.isVisible =
+            isMultiNodeMode && selectedMultiMode != ProxyStrategyGroup.TYPE_SELECTOR
+        binding.multiToleranceLayout.isVisible =
+            isMultiNodeMode && selectedMultiMode == ProxyStrategyGroup.TYPE_URLTEST
     }
 
     private fun refreshMultiNodeUI() {
@@ -408,6 +421,11 @@ class DiversionRuleEditActivity : ThemedActivity() {
         binding.targetPickerContainer.isVisible = needsTargetPicker
         binding.providerModeContainer.isVisible =
             !isMultiNodeMode && selectedOutboundType == DiversionRule.TARGET_PROVIDER
+        binding.strictModeContainer.isVisible = isMultiNodeMode || selectedOutboundType in listOf(
+            DiversionRule.TARGET_PROVIDER,
+            DiversionRule.TARGET_STRATEGY_GROUP,
+            DiversionRule.TARGET_PROXY,
+        )
 
         if (!needsTargetPicker) return
 
@@ -662,6 +680,10 @@ class DiversionRuleEditActivity : ThemedActivity() {
                         selectedProxyId = pinnedProxy?.id ?: 0L,
                         selectedProxyName = pinnedProxy?.displayName().orEmpty(),
                         selectedProxyUuid = pinnedProxy?.uuid.orEmpty(),
+                        intervalSec = binding.editMultiInterval.text?.toString()?.trim()?.toIntOrNull()?.coerceAtLeast(30)
+                            ?: ProxyStrategyGroup.DEFAULT_INTERVAL_SEC,
+                        toleranceMs = binding.editMultiTolerance.text?.toString()?.trim()?.toIntOrNull()?.coerceAtLeast(10)
+                            ?: ProxyStrategyGroup.DEFAULT_TOLERANCE_MS,
                         interruptExistConnections = existing?.interruptExistConnections ?: true,
                     )
                     val savedSgId = if (existing == null) {
@@ -686,11 +708,18 @@ class DiversionRuleEditActivity : ThemedActivity() {
                         DiversionManager.deleteRule(other)
                     }
                 }
-                if (ruleToSave.id <= 0L) {
-                    DiversionManager.createRule(ruleToSave)
+                val savedRuleId = if (ruleToSave.id <= 0L) {
+                    DiversionManager.createRule(ruleToSave).id
                 } else {
                     DiversionManager.updateRule(ruleToSave)
+                    ruleToSave.id
                 }
+                val supportsStrict = isMultiNodeMode || ruleToSave.outboundType in listOf(
+                    DiversionRule.TARGET_PROVIDER,
+                    DiversionRule.TARGET_STRATEGY_GROUP,
+                    DiversionRule.TARGET_PROXY,
+                )
+                DiversionManager.setRuleStrictMode(savedRuleId, supportsStrict && binding.switchStrictMode.isChecked)
             }
             if (DataStore.serviceState.connected) {
                 Toast.makeText(

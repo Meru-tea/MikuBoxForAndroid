@@ -310,4 +310,203 @@ object DiversionClashApi {
             }.awaitAll().toMap()
         }
     }
+
+    data class ConnectionItem(
+        val id: String,
+        val host: String,
+        val destinationIP: String,
+        val destinationPort: String,
+        val network: String,
+        val processPath: String,
+        val uid: Int,
+        val rule: String,
+        val rulePayload: String,
+        val chains: List<String>,
+        val upload: Long,
+        val download: Long,
+        val start: String,
+    ) {
+        fun targetDisplay(): String {
+            val h = host.ifBlank { destinationIP }
+            return if (destinationPort.isNotBlank()) "$h:$destinationPort" else h
+        }
+    }
+
+    data class ConnectionsSnapshot(
+        val uploadTotal: Long,
+        val downloadTotal: Long,
+        val connections: List<ConnectionItem>,
+    )
+
+    data class TrafficGroupSummary(
+        val groupKey: String,
+        val displayName: String,
+        val upload: Long,
+        val download: Long,
+        val connectionCount: Int,
+    ) {
+        val total: Long get() = upload + download
+    }
+
+    data class ExitIpInfo(
+        val ip: String,
+        val country: String,
+        val city: String,
+        val isp: String,
+    ) {
+        fun formatted(): String {
+            val loc = listOf(country, city).filter { it.isNotBlank() }.joinToString(" · ")
+            return buildString {
+                append(ip)
+                if (loc.isNotBlank()) append("\n").also { append(loc) }
+                if (isp.isNotBlank()) append("\n").also { append(isp) }
+            }
+        }
+    }
+
+    suspend fun fetchConnections(): ConnectionsSnapshot? = withContext(Dispatchers.IO) {
+        val base = baseUrl() ?: return@withContext null
+        val req = Request.Builder()
+            .url("$base/connections")
+            .withAuth()
+            .get()
+            .build()
+        try {
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val body = resp.body?.string() ?: return@withContext null
+                val root = JSONObject(body)
+                val upTotal = root.optLong("uploadTotal", 0L)
+                val downTotal = root.optLong("downloadTotal", 0L)
+                val arr = root.optJSONArray("connections")
+                val list = mutableListOf<ConnectionItem>()
+                if (arr != null) {
+                    for (i in 0 until arr.length()) {
+                        val c = arr.optJSONObject(i) ?: continue
+                        val meta = c.optJSONObject("metadata") ?: JSONObject()
+                        val chainsArr = c.optJSONArray("chains")
+                        val chains = mutableListOf<String>()
+                        if (chainsArr != null) {
+                            for (j in 0 until chainsArr.length()) {
+                                chainsArr.optString(j)?.takeIf { it.isNotBlank() }?.let { chains.add(it) }
+                            }
+                        }
+                        list.add(
+                            ConnectionItem(
+                                id = c.optString("id", ""),
+                                host = meta.optString("host", ""),
+                                destinationIP = meta.optString("destinationIP", ""),
+                                destinationPort = meta.optString("destinationPort", ""),
+                                network = meta.optString("network", ""),
+                                processPath = meta.optString("processPath", ""),
+                                uid = meta.optInt("uid", -1),
+                                rule = c.optString("rule", ""),
+                                rulePayload = c.optString("rulePayload", ""),
+                                chains = chains,
+                                upload = c.optLong("upload", 0L),
+                                download = c.optLong("download", 0L),
+                                start = c.optString("start", ""),
+                            )
+                        )
+                    }
+                }
+                ConnectionsSnapshot(upTotal, downTotal, list)
+            }
+        } catch (e: Exception) {
+            Logs.d("DiversionClashApi.fetchConnections failed: ${e.message}")
+            null
+        }
+    }
+
+    suspend fun closeConnection(id: String): Boolean = withContext(Dispatchers.IO) {
+        val base = baseUrl() ?: return@withContext false
+        val req = Request.Builder()
+            .url("$base/connections/${encodePathSegment(id)}")
+            .withAuth()
+            .delete()
+            .build()
+        runCatching { client.newCall(req).execute().use { it.isSuccessful } }.getOrDefault(false)
+    }
+
+    suspend fun closeAllConnections(): Boolean = withContext(Dispatchers.IO) {
+        val base = baseUrl() ?: return@withContext false
+        val req = Request.Builder()
+            .url("$base/connections")
+            .withAuth()
+            .delete()
+            .build()
+        runCatching { client.newCall(req).execute().use { it.isSuccessful } }.getOrDefault(false)
+    }
+
+    fun resolveChainLabel(tag: String, snapshot: RuntimeSnapshot?): String {
+        if (tag.startsWith("sg-")) {
+            val sgId = tag.removePrefix("sg-").removeSuffix("-auto").toLongOrNull()
+            if (sgId != null) {
+                SagerDatabase.strategyGroupDao.getById(sgId)?.let { return it.displayName() }
+            }
+        }
+        if (tag.startsWith("pv-")) {
+            val gid = tag.split("-").getOrNull(1)?.toLongOrNull()
+            if (gid != null) {
+                SagerDatabase.groupDao.getById(gid)?.let { return it.displayName() }
+            }
+        }
+        return snapshot?.resolveDisplayLabel(tag) ?: when (tag) {
+            "direct", "bypass" -> app.getString(R.string.route_bypass)
+            "block" -> app.getString(R.string.route_block)
+            "proxy" -> app.getString(R.string.diversion_target_default)
+            else -> tag
+        }
+    }
+
+    fun aggregateTrafficByGroup(
+        connSnap: ConnectionsSnapshot,
+        runtimeSnap: RuntimeSnapshot?,
+    ): List<TrafficGroupSummary> {
+        val acc = LinkedHashMap<String, Triple<Long, Long, Int>>()
+        for (c in connSnap.connections) {
+            val primaryKey = c.chains.lastOrNull() ?: "proxy"
+            val cur = acc[primaryKey] ?: Triple(0L, 0L, 0)
+            acc[primaryKey] = Triple(cur.first + c.upload, cur.second + c.download, cur.third + 1)
+        }
+        return acc.entries.map { (k, v) ->
+            TrafficGroupSummary(
+                groupKey = k,
+                displayName = resolveChainLabel(k, runtimeSnap),
+                upload = v.first,
+                download = v.second,
+                connectionCount = v.third,
+            )
+        }.sortedByDescending { it.total }
+    }
+
+    suspend fun probeExitIp(): ExitIpInfo? = withContext(Dispatchers.IO) {
+        val endpoints = listOf(
+            "https://api.ip.sb/geoip",
+            "http://ip-api.com/json/?fields=status,country,countryCode,regionName,city,isp,query"
+        )
+        for (url in endpoints) {
+            try {
+                val req = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", "curl/8.5.0")
+                    .get()
+                    .build()
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) continue
+                    val body = resp.body?.string() ?: continue
+                    val obj = JSONObject(body)
+                    val ip = obj.optString("ip", "").ifBlank { obj.optString("query", "") }
+                    if (ip.isBlank()) continue
+                    val country = obj.optString("country", "")
+                    val city = obj.optString("city", "").ifBlank { obj.optString("regionName", "") }
+                    val isp = obj.optString("isp", "").ifBlank { obj.optString("organization", "") }
+                    return@withContext ExitIpInfo(ip, country, city, isp)
+                }
+            } catch (_: Exception) {
+            }
+        }
+        null
+    }
+
 }
