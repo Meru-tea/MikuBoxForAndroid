@@ -60,15 +60,44 @@ jobs:
       - name: Gradle Build
         env:
           BUILD_PLUGIN: none
+          GH_TOKEN: ${{ github.token }}
         run: |
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           echo "ndk.dir=${ANDROID_HOME}/ndk/27.3.13750724" >> local.properties
           export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
-          ./run init action gradle
-          KEYSTORE_PASS="${{ secrets.KEYSTORE_PASS }}" ALIAS_NAME="${{ secrets.ALIAS_NAME }}" ALIAS_PASS="${{ secrets.ALIAS_PASS}}" ./gradlew app:assembleOssRelease
-          APK=$(find app/build/outputs/apk -name '*arm64-v8a*.apk')
-          APK=$(dirname $APK)
-          echo "APK=$APK" >> $GITHUB_ENV
+          mkdir -p app/src/main/assets/sing-box
+          VER_GEOIP=$(gh release view -R SagerNet/sing-geoip --json tagName --jq .tagName)
+          VER_GEOSITE=$(gh release view -R SagerNet/sing-geosite --json tagName --jq .tagName)
+          echo -n "$VER_GEOIP" > app/src/main/assets/sing-box/geoip.version.txt
+          echo -n "$VER_GEOSITE" > app/src/main/assets/sing-box/geosite.version.txt
+          gh release download "$VER_GEOIP" -R SagerNet/sing-geoip --pattern "geoip.db" --dir app/src/main/assets/sing-box
+          gh release download "$VER_GEOSITE" -R SagerNet/sing-geosite --pattern "geosite.db" --dir app/src/main/assets/sing-box
+          xz -9 app/src/main/assets/sing-box/geoip.db
+          xz -9 app/src/main/assets/sing-box/geosite.db
+          KEYSTORE_PASS="${{ secrets.KEYSTORE_PASS }}" ALIAS_NAME="${{ secrets.ALIAS_NAME }}" ALIAS_PASS="${{ secrets.ALIAS_PASS }}" ./gradlew app:assembleOssRelease
+          mkdir -p release_apks
+          if [ -n "${{ secrets.KEYSTORE_PASS }}" ]; then
+            find app/build/outputs/apk/oss/release -maxdepth 1 -name "*.apk" -exec cp {} release_apks/ \;
+          else
+            keytool -genkeypair -v -keystore /tmp/mikubox-release.jks -storetype PKCS12 -alias mikubox \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass mikubox123456 -keypass mikubox123456 \
+              -dname "CN=MikuBox, OU=Meru-tea, O=MikuBoxForAndroid, L=Unknown, S=Unknown, C=CN"
+            APKSIGNER="${ANDROID_HOME}/build-tools/35.0.1/apksigner"
+            ZIPALIGN="${ANDROID_HOME}/build-tools/35.0.1/zipalign"
+            for apk in app/build/outputs/apk/oss/release/*.apk; do
+              base=$(basename "$apk")
+              clean_name="${base/-unsigned/}"
+              "$ZIPALIGN" -p -f 4 "$apk" "/tmp/${clean_name}.aligned"
+              "$APKSIGNER" sign --ks /tmp/mikubox-release.jks --ks-key-alias mikubox \
+                --ks-pass pass:mikubox123456 --key-pass pass:mikubox123456 \
+                --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+                --out "release_apks/${clean_name}" "/tmp/${clean_name}.aligned"
+              "$APKSIGNER" verify "release_apks/${clean_name}"
+            done
+          fi
+          rm -f release_apks/*.idsig
+          echo "APK=release_apks" >> $GITHUB_ENV
       - uses: actions/upload-artifact@v4
         with:
           name: APKs
@@ -78,19 +107,22 @@ jobs:
     if: github.event.inputs.publish != 'y'
     runs-on: ubuntu-latest
     needs: build
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Donwload Artifacts
+      - name: Download Artifacts
         uses: actions/download-artifact@v4
         with:
           name: APKs
-          path: artifacts
-      - name: Release
-        run: |
-          wget -O ghr.tar.gz https://github.com/tcnksm/ghr/releases/download/v0.13.0/ghr_v0.13.0_linux_amd64.tar.gz
-          tar -xvf ghr.tar.gz
-          mv ghr*linux_amd64/ghr .
-          mkdir apks
-          find artifacts -name "*.apk" -exec cp {} apks \;
-          ./ghr -delete -t "${{ github.token }}" -n "${{ github.event.inputs.tag }}" "${{ github.event.inputs.tag }}" apks
+          path: apks
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag }}
+          name: MikuBox ${{ github.event.inputs.tag }}
+          generate_release_notes: true
+          files: apks/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
