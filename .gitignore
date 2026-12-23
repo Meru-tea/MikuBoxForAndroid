@@ -18,3 +18,9 @@ jniLibs/
 
 # submodules
 /external
+
+# signing files
+*.keystore
+*.jks
+*.b64
+

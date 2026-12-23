@@ -63,6 +63,10 @@ jobs:
         env:
           BUILD_PLUGIN: none
           GH_TOKEN: ${{ github.token }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          ALIAS_NAME: ${{ secrets.ALIAS_NAME }}
+          ALIAS_PASS: ${{ secrets.ALIAS_PASS }}
         run: |
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           echo "ndk.dir=${ANDROID_HOME}/ndk/27.3.13750724" >> local.properties
@@ -77,16 +81,24 @@ jobs:
           xz -9 app/src/main/assets/sing-box/geoip.db
           xz -9 app/src/main/assets/sing-box/geosite.db
           mkdir -p release_apks
-          if [ -n "${{ secrets.KEYSTORE_PASS }}" ]; then
-            KEYSTORE_PASS="${{ secrets.KEYSTORE_PASS }}" ALIAS_NAME="${{ secrets.ALIAS_NAME }}" ALIAS_PASS="${{ secrets.ALIAS_PASS }}" ./gradlew app:assembleOssRelease
+          APKSIGNER="${ANDROID_HOME}/build-tools/35.0.1/apksigner"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASS" ]; then
+            trap 'rm -f release.keystore' EXIT
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > release.keystore
+            ./gradlew app:assembleOssRelease
+            rm -f release.keystore
             find app/build/outputs/apk/oss/release -maxdepth 1 -name "*.apk" -exec cp {} release_apks/ \;
+            for apk in release_apks/*.apk; do
+              "$APKSIGNER" verify --print-certs "$apk"
+              break
+            done
           else
+            unset KEYSTORE_PASS ALIAS_NAME ALIAS_PASS
             ./gradlew app:assembleOssRelease
             keytool -genkeypair -v -keystore /tmp/mikubox-release.jks -storetype PKCS12 -alias mikubox \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass mikubox123456 -keypass mikubox123456 \
               -dname "CN=MikuBox, OU=Meru-tea, O=MikuBoxForAndroid, L=Unknown, S=Unknown, C=CN"
-            APKSIGNER="${ANDROID_HOME}/build-tools/35.0.1/apksigner"
             ZIPALIGN="${ANDROID_HOME}/build-tools/35.0.1/zipalign"
             for apk in app/build/outputs/apk/oss/release/*.apk; do
               base=$(basename "$apk")
