@@ -167,6 +167,10 @@ object Key {
     const val WEBDAV_PATH = "webdavPath"
 
     const val GLOBAL_MODE = "globalMode"
+
+    const val RUNTIME_CLASH_API_ADDR = "runtimeClashApiAddr"
+    const val RUNTIME_CLASH_API_SECRET = "runtimeClashApiSecret"
+    const val RUNTIME_OUTBOUND_TAG_MAP = "runtimeOutboundTagMap"
 }
 
 object TunImplementation {

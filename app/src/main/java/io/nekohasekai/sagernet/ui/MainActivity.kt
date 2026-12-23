@@ -134,6 +134,10 @@ class MainActivity : ThemedActivity(),
             if (DataStore.serviceState.canStop) SagerNet.stopService() else connect.launch(null)
         }
         binding.stats.setOnClickListener { if (DataStore.serviceState.connected) binding.stats.testConnection() }
+        binding.stats.setOnLongClickListener {
+            displayFragmentWithId(R.id.nav_diversion)
+            true
+        }
         
         binding.stats.setNavigationOnClickListener {
             navMenuController.showMenu()
@@ -375,6 +379,7 @@ class MainActivity : ThemedActivity(),
 
         setClick(R.id.nav_configuration)
         setClick(R.id.nav_group)
+        setClick(R.id.nav_diversion)
         setClick(R.id.nav_route)
         setClick(R.id.nav_settings)
         setClick(R.id.nav_traffic)
@@ -411,6 +416,7 @@ class MainActivity : ThemedActivity(),
         val id = when(fragment) {
             is ConfigurationFragment -> R.id.nav_configuration
             is GroupFragment -> R.id.nav_group
+            is DiversionFragment -> R.id.nav_diversion
             is RouteFragment -> R.id.nav_route
             is SettingsFragment -> R.id.nav_settings
             is WebviewFragment -> R.id.nav_traffic
@@ -429,6 +435,7 @@ class MainActivity : ThemedActivity(),
         when (id) {
             R.id.nav_configuration -> displayFragment(ConfigurationFragment(), reverseAnim)
             R.id.nav_group -> displayFragment(GroupFragment()) 
+            R.id.nav_diversion -> displayFragment(DiversionFragment())
             R.id.nav_route -> displayFragment(RouteFragment())
             R.id.nav_settings -> displayFragment(SettingsFragment())
             R.id.nav_traffic -> displayFragment(WebviewFragment())

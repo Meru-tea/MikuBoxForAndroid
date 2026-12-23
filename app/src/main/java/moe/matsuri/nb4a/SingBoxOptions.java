@@ -4417,6 +4417,8 @@ public class SingBoxOptions {
         @SerializedName("default")
         public String default_;
 
+        public Boolean interrupt_exist_connections;
+
     }
 
     public static class Outbound_URLTestOptions extends Outbound {
@@ -4428,6 +4430,8 @@ public class SingBoxOptions {
         public Long interval;
 
         public Integer tolerance;
+
+        public Boolean interrupt_exist_connections;
 
     }
 

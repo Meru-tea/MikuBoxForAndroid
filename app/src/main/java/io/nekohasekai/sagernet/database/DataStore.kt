@@ -208,6 +208,11 @@ object DataStore : OnPreferenceDataStoreChangeListener {
 
     var yacdURL by configurationStore.string("yacdURL") { "http://127.0.0.1:9090/ui" }
 
+    // Runtime Clash API metadata shared between :bg service and UI process for diversion hot-switch
+    var runtimeClashApiAddr by configurationStore.string(Key.RUNTIME_CLASH_API_ADDR) { "" }
+    var runtimeClashApiSecret by configurationStore.string(Key.RUNTIME_CLASH_API_SECRET) { "" }
+    var runtimeOutboundTagMap by configurationStore.string(Key.RUNTIME_OUTBOUND_TAG_MAP) { "" }
+
     // protocol
 
     var globalAllowInsecure by configurationStore.boolean(Key.GLOBAL_ALLOW_INSECURE) { false }

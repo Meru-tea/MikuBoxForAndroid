@@ -4,9 +4,14 @@ import android.widget.Toast
 import io.nekohasekai.sagernet.*
 import io.nekohasekai.sagernet.bg.VpnService
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.database.DiversionManager
+import io.nekohasekai.sagernet.database.DiversionRule
 import io.nekohasekai.sagernet.database.ProxyEntity
 import io.nekohasekai.sagernet.database.ProxyEntity.Companion.TYPE_CONFIG
+import io.nekohasekai.sagernet.database.ProxyStrategyGroup
 import io.nekohasekai.sagernet.database.SagerDatabase
+import org.json.JSONObject
+import java.util.UUID
 import io.nekohasekai.sagernet.fmt.ConfigBuildResult.IndexEntity
 import io.nekohasekai.sagernet.fmt.hysteria.HysteriaBean
 import io.nekohasekai.sagernet.fmt.hysteria.buildSingBoxOutboundHysteriaBean
@@ -125,6 +130,16 @@ fun buildConfig(
         return list
     }
 
+    val diversionRules = if (forTest) listOf() else DiversionManager.getEnabledRules().filter { it.hasConditions() }
+    val enabledStrategyGroups = if (forTest) listOf() else DiversionManager.getEnabledStrategyGroups()
+    val needDiversionClashApi = !forTest && !forExport && (
+        enabledStrategyGroups.isNotEmpty() ||
+            diversionRules.any {
+                it.outboundType == DiversionRule.TARGET_PROVIDER ||
+                    it.outboundType == DiversionRule.TARGET_STRATEGY_GROUP
+            }
+        )
+
     val extraRules = if (forTest) listOf() else SagerDatabase.rulesDao.enabledRules()
     val extraProxies =
         if (forTest) mapOf() else SagerDatabase.proxyDao.getEntities(extraRules.mapNotNull { rule ->
@@ -158,11 +173,32 @@ fun buildConfig(
     }
 
     return MyOptions().apply {
-        if (!forTest && DataStore.enableClashAPI) experimental = ExperimentalOptions().apply {
-            clash_api = ClashAPIOptions().apply {
-                external_controller = "127.0.0.1:9090"
-                external_ui = "../files/yacd"
+        if (!forTest && DataStore.enableClashAPI) {
+            experimental = ExperimentalOptions().apply {
+                clash_api = ClashAPIOptions().apply {
+                    external_controller = "127.0.0.1:9090"
+                    external_ui = "../files/yacd"
+                }
             }
+            if (!forExport) {
+                DataStore.runtimeClashApiAddr = "127.0.0.1:9090"
+                DataStore.runtimeClashApiSecret = ""
+            }
+        } else if (needDiversionClashApi) {
+            val internalPort = mkPort()
+            val internalSecret = UUID.randomUUID().toString().replace("-", "")
+            val controllerAddr = "$LOCALHOST:$internalPort"
+            experimental = ExperimentalOptions().apply {
+                clash_api = ClashAPIOptions().apply {
+                    external_controller = controllerAddr
+                    secret = internalSecret
+                }
+            }
+            DataStore.runtimeClashApiAddr = controllerAddr
+            DataStore.runtimeClashApiSecret = internalSecret
+        } else if (!forTest && !forExport) {
+            DataStore.runtimeClashApiAddr = ""
+            DataStore.runtimeClashApiSecret = ""
         }
 
         log = LogOptions().apply {
@@ -486,6 +522,267 @@ fun buildConfig(
         // build outbounds from route item
         extraProxies.forEach { (key, p) ->
             tagMap[key] = buildChain(key, p)
+        }
+
+        // build outbounds and rules for Diversion Center (multi-provider & strategy groups)
+        if (!forTest) {
+            val outboundTagToProxyId = LinkedHashMap<String, Long>()
+            tagMap.forEach { (id, t) -> outboundTagToProxyId[t] = id }
+            if (!buildSelector) {
+                outboundTagToProxyId[TAG_PROXY] = proxy.id
+            }
+
+            fun ensureDiversionProxyTag(entity: ProxyEntity): String {
+                if (entity.id == proxy.id && !buildSelector) {
+                    outboundTagToProxyId[TAG_PROXY] = entity.id
+                    return TAG_PROXY
+                }
+                tagMap[entity.id]?.let { existingTag ->
+                    outboundTagToProxyId[existingTag] = entity.id
+                    return existingTag
+                }
+                val newTag = buildChain(entity.id, entity)
+                tagMap[entity.id] = newTag
+                outboundTagToProxyId[newTag] = entity.id
+                return newTag
+            }
+
+            fun emitGroupOutbound(
+                tagName: String,
+                strategyType: Int,
+                memberTags: List<String>,
+                defaultTag: String?,
+                testUrl: String,
+                intervalSec: Int,
+                toleranceMs: Int,
+                interruptExist: Boolean,
+            ): Boolean {
+                val uniqueMembers = memberTags.distinct()
+                if (uniqueMembers.isEmpty()) return false
+                if (strategyType == ProxyStrategyGroup.TYPE_SELECTOR) {
+                    outbounds.add(Outbound_SelectorOptions().apply {
+                        type = "selector"
+                        tag = tagName
+                        outbounds = uniqueMembers
+                        default_ = defaultTag?.takeIf { it in uniqueMembers } ?: uniqueMembers.first()
+                        interrupt_exist_connections = interruptExist
+                    })
+                } else {
+                    val autoTag = "$tagName-auto"
+                    outbounds.add(Outbound_URLTestOptions().apply {
+                        type = "urltest"
+                        tag = autoTag
+                        outbounds = uniqueMembers
+                        url = testUrl
+                        tolerance = toleranceMs
+                        interrupt_exist_connections = interruptExist
+                        _hack_config_map["interval"] = "${intervalSec}s"
+                    })
+                    outbounds.add(Outbound_SelectorOptions().apply {
+                        type = "selector"
+                        tag = tagName
+                        outbounds = listOf(autoTag) + uniqueMembers
+                        default_ = autoTag
+                        interrupt_exist_connections = interruptExist
+                    })
+                }
+                return true
+            }
+
+            val builtGroupTags = HashSet<String>()
+            val proxiesByGroupCache = HashMap<Long, List<ProxyEntity>>()
+            fun cachedGroupProxies(gid: Long): List<ProxyEntity> =
+                proxiesByGroupCache.getOrPut(gid) { SagerDatabase.proxyDao.getByGroup(gid) }
+
+            // 1. Build strategy groups (enabled + referenced by diversion rules)
+            val neededStrategyGroupIds = LinkedHashSet<Long>()
+            enabledStrategyGroups.forEach { neededStrategyGroupIds.add(it.id) }
+            diversionRules.filter { it.outboundType == DiversionRule.TARGET_STRATEGY_GROUP }
+                .forEach { neededStrategyGroupIds.add(it.targetId) }
+
+            for (sgId in neededStrategyGroupIds) {
+                val sg = SagerDatabase.strategyGroupDao.getById(sgId) ?: continue
+                sg.providerGroupIdList().forEach { cachedGroupProxies(it) }
+                val candidates = sg.resolveCandidateProxies(proxiesByGroup = proxiesByGroupCache)
+                if (candidates.isEmpty()) continue
+                val memberTags = candidates.map { ensureDiversionProxyTag(it) }.distinct()
+                val selProxy = sg.resolveSelectedProxy(candidates)
+                val defaultTag = selProxy?.let { ensureDiversionProxyTag(it) }
+                if (emitGroupOutbound(
+                        tagName = sg.outboundTag(),
+                        strategyType = sg.strategyType,
+                        memberTags = memberTags,
+                        defaultTag = defaultTag,
+                        testUrl = sg.effectiveTestUrl(),
+                        intervalSec = sg.effectiveIntervalSec(),
+                        toleranceMs = sg.effectiveTolerance(),
+                        interruptExist = sg.interruptExistConnections,
+                    )
+                ) {
+                    builtGroupTags.add(sg.outboundTag())
+                }
+            }
+
+            // 2. Build provider-level outbounds referenced by diversion rules
+            val neededProviders = diversionRules
+                .filter { it.outboundType == DiversionRule.TARGET_PROVIDER && it.targetId > 0L }
+                .map { it.targetId to it.providerMode }
+                .distinct()
+
+            for ((providerGroupId, mode) in neededProviders) {
+                val provTag = ProxyStrategyGroup.providerOutboundTag(providerGroupId, mode)
+                if (provTag in builtGroupTags) continue
+                val candidates = ProxyStrategyGroup.filterProxies(cachedGroupProxies(providerGroupId), "", "")
+                if (candidates.isEmpty()) continue
+                val memberTags = candidates.map { ensureDiversionProxyTag(it) }.distinct()
+                val selProxy = DiversionManager.resolveProviderSelectedProxy(providerGroupId, candidates)
+                val defaultTag = selProxy?.let { ensureDiversionProxyTag(it) }
+                val tolerance = if (mode == ProxyStrategyGroup.TYPE_FAILOVER) {
+                    ProxyStrategyGroup.FAILOVER_TOLERANCE_MS
+                } else {
+                    ProxyStrategyGroup.DEFAULT_TOLERANCE_MS
+                }
+                if (emitGroupOutbound(
+                        tagName = provTag,
+                        strategyType = mode,
+                        memberTags = memberTags,
+                        defaultTag = defaultTag,
+                        testUrl = DataStore.connectionTestURL,
+                        intervalSec = ProxyStrategyGroup.DEFAULT_INTERVAL_SEC,
+                        toleranceMs = tolerance,
+                        interruptExist = true,
+                    )
+                ) {
+                    builtGroupTags.add(provTag)
+                }
+            }
+
+            // 3. Build single-node outbounds referenced by diversion rules
+            val diversionSingleProxyTags = HashMap<Long, String>()
+            val singleProxyRules = diversionRules.filter { it.outboundType == DiversionRule.TARGET_PROXY }
+            if (singleProxyRules.isNotEmpty()) {
+                val allProxiesFallback by lazy { SagerDatabase.proxyDao.getAll() }
+                for (rule in singleProxyRules) {
+                    val entity = SagerDatabase.proxyDao.getById(rule.targetId)
+                        ?: allProxiesFallback.firstOrNull {
+                            rule.targetUuidHint.isNotBlank() && it.uuid == rule.targetUuidHint
+                        }
+                        ?: allProxiesFallback.firstOrNull {
+                            rule.targetNameHint.isNotBlank() && it.displayName() == rule.targetNameHint
+                        }
+                    if (entity != null) {
+                        diversionSingleProxyTags[rule.id] = ensureDiversionProxyTag(entity)
+                    }
+                }
+            }
+
+            if (!forExport) {
+                val tagMapJson = JSONObject()
+                outboundTagToProxyId.forEach { (tag, pid) ->
+                    tagMapJson.put(tag, pid)
+                }
+                DataStore.runtimeOutboundTagMap = tagMapJson.toString()
+            }
+
+            // 4. Emit Diversion Center route rules & DNS rules (priority BEFORE legacy extraRules)
+            if (diversionRules.any { it.packages.isNotEmpty() }) {
+                PackageCache.awaitLoadSync()
+            }
+            for (dRule in diversionRules) {
+                val uidList = if (dRule.packages.isNotEmpty()) {
+                    if (!isVPN) {
+                        Toast.makeText(
+                            SagerNet.application,
+                            SagerNet.application.getString(R.string.route_need_vpn, dRule.displayName()),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    dRule.packages.mapNotNull {
+                        PackageCache[it]?.takeIf { uid -> uid >= 1000 }
+                    }.distinct()
+                } else {
+                    emptyList()
+                }
+
+                // If this rule requires specific apps and none of them are installed, skip to avoid matching all traffic
+                if (dRule.packages.isNotEmpty() && uidList.isEmpty()) continue
+
+                val ruleSets = mutableListOf<RuleSet>()
+                var domainList: List<String>? = null
+
+                val ruleObj = Rule_DefaultOptions().apply {
+                    if (uidList.isNotEmpty()) {
+                        user_id = uidList
+                    }
+                    if (dRule.domains.isNotBlank()) {
+                        domainList = dRule.domains.listByLineOrComma()
+                        makeSingBoxRule(domainList!!, false)
+                    }
+                    if (dRule.ip.isNotBlank()) {
+                        makeSingBoxRule(dRule.ip.listByLineOrComma(), true)
+                    }
+                    if (rule_set != null) generateRuleSet(rule_set, ruleSets)
+
+                    fun makeDiversionDnsRuleObj(): DNSRule_DefaultOptions {
+                        return DNSRule_DefaultOptions().apply {
+                            if (uidList.isNotEmpty()) user_id = uidList
+                            domainList?.let { makeSingBoxRule(it) }
+                        }
+                    }
+
+                    when (dRule.outboundType) {
+                        DiversionRule.TARGET_DIRECT -> {
+                            userDNSRuleList += makeDiversionDnsRuleObj().apply { server = "dns-direct" }
+                            outbound = TAG_BYPASS
+                        }
+
+                        DiversionRule.TARGET_BLOCK -> {
+                            userDNSRuleList += makeDiversionDnsRuleObj().apply {
+                                server = "dns-block"
+                                disable_cache = true
+                            }
+                            outbound = null
+                            action = "reject"
+                        }
+
+                        else -> {
+                            if (useFakeDns) {
+                                userDNSRuleList += makeDiversionDnsRuleObj().apply {
+                                    server = "dns-fake"
+                                    inbound = listOf("tun-in")
+                                    query_type = listOf("A", "AAAA")
+                                }
+                            } else {
+                                userDNSRuleList += makeDiversionDnsRuleObj().apply {
+                                    server = "dns-local"
+                                }
+                            }
+                            userDNSRuleList += makeDiversionDnsRuleObj().apply {
+                                server = "dns-remote"
+                            }
+
+                            outbound = when (dRule.outboundType) {
+                                DiversionRule.TARGET_DEFAULT_PROXY -> TAG_PROXY
+                                DiversionRule.TARGET_PROXY -> diversionSingleProxyTags[dRule.id] ?: TAG_PROXY
+                                DiversionRule.TARGET_PROVIDER -> {
+                                    val pt = ProxyStrategyGroup.providerOutboundTag(dRule.targetId, dRule.providerMode)
+                                    if (pt in builtGroupTags) pt else TAG_PROXY
+                                }
+                                DiversionRule.TARGET_STRATEGY_GROUP -> {
+                                    val st = "sg-${dRule.targetId}"
+                                    if (st in builtGroupTags) st else TAG_PROXY
+                                }
+                                else -> TAG_PROXY
+                            }
+                        }
+                    }
+                }
+
+                if (!ruleObj.checkEmpty()) {
+                    route.rules.add(ruleObj)
+                    route.rule_set.addAll(ruleSets)
+                }
+            }
         }
 
         // apply user rules

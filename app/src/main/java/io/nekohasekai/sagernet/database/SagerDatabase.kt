@@ -2,9 +2,11 @@ package io.nekohasekai.sagernet.database
 
 import androidx.room.AutoMigration
 import androidx.room.Database
+import androidx.room.DeleteColumn
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.AutoMigrationSpec
 import dev.matrix.roomigrant.GenerateRoomMigrations
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.SagerNet
@@ -15,17 +17,21 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 
 @Database(
-    entities = [ProxyGroup::class, ProxyEntity::class, RuleEntity::class],
-    version = 6,
+    entities = [ProxyGroup::class, ProxyEntity::class, RuleEntity::class, ProxyStrategyGroup::class, DiversionRule::class],
+    version = 7,
     autoMigrations = [
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
-        AutoMigration(from = 5, to = 6)
+        AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7, spec = SagerDatabase.Migration6To7Spec::class)
     ]
 )
 @TypeConverters(value = [KryoConverters::class, GsonConverters::class])
 @GenerateRoomMigrations
 abstract class SagerDatabase : RoomDatabase() {
+
+    @DeleteColumn(tableName = "rules", columnName = "ruleset")
+    class Migration6To7Spec : AutoMigrationSpec
 
     companion object {
         @OptIn(DelicateCoroutinesApi::class)
@@ -45,11 +51,15 @@ abstract class SagerDatabase : RoomDatabase() {
         val groupDao get() = instance.groupDao()
         val proxyDao get() = instance.proxyDao()
         val rulesDao get() = instance.rulesDao()
+        val strategyGroupDao get() = instance.strategyGroupDao()
+        val diversionRuleDao get() = instance.diversionRuleDao()
 
     }
 
     abstract fun groupDao(): ProxyGroup.Dao
     abstract fun proxyDao(): ProxyEntity.Dao
     abstract fun rulesDao(): RuleEntity.Dao
+    abstract fun strategyGroupDao(): ProxyStrategyGroup.Dao
+    abstract fun diversionRuleDao(): DiversionRule.Dao
 
 }

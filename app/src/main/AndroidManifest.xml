@@ -358,6 +358,24 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name="io.nekohasekai.sagernet.ui.DiversionRuleEditActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name="io.nekohasekai.sagernet.ui.StrategyGroupEditActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name="io.nekohasekai.sagernet.ui.DiversionQuickAssignActivity"
+            android:configChanges="uiMode"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".QuickToggleShortcut"
             android:excludeFromRecents="true"
             android:exported="true"

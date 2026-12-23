@@ -93,7 +93,15 @@ class StatsBar @JvmOverloads constructor(
                     hideOnScroll = true
                     allowShow = true
                     performShow()
-                    setStatus(context.getText(R.string.vpn_connected))
+                    val baseStatus = context.getString(R.string.vpn_connected)
+                    val activeDiversions = runCatching {
+                        io.nekohasekai.sagernet.database.DiversionManager.activeDiversionCount()
+                    }.getOrDefault(0)
+                    if (activeDiversions > 0) {
+                        setStatus(context.getString(R.string.diversion_stats_active, baseStatus, activeDiversions))
+                    } else {
+                        setStatus(baseStatus)
+                    }
                     ipStatusText.visibility = View.GONE
                     ipStatusText.text = ""
                 }

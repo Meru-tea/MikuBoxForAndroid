@@ -156,6 +156,16 @@ class BackupFragment : NamedFragment(R.layout.layout_backup) {
                         put(it.toBase64Str())
                     }
                 })
+                put("strategyGroups", JSONArray().apply {
+                    SagerDatabase.strategyGroupDao.allGroups().forEach {
+                        put(it.toBase64Str())
+                    }
+                })
+                put("diversionRules", JSONArray().apply {
+                    SagerDatabase.diversionRuleDao.allRules().forEach {
+                        put(it.toBase64Str())
+                    }
+                })
             }
             if (setting) {
                 put("settings", JSONArray().apply {
@@ -305,6 +315,34 @@ class BackupFragment : NamedFragment(R.layout.layout_backup) {
             }
             SagerDatabase.rulesDao.reset()
             SagerDatabase.rulesDao.insert(rules)
+        }
+        if (rule && content.has("strategyGroups")) {
+            val groups = mutableListOf<ProxyStrategyGroup>()
+            val jsonGroups = content.getJSONArray("strategyGroups")
+            for (i in 0 until jsonGroups.length()) {
+                val data = Util.b64Decode(jsonGroups[i] as String)
+                val parcel = Parcel.obtain()
+                parcel.unmarshall(data, 0, data.size)
+                parcel.setDataPosition(0)
+                groups.add(ParcelizeBridge.createStrategyGroup(parcel))
+                parcel.recycle()
+            }
+            SagerDatabase.strategyGroupDao.reset()
+            SagerDatabase.strategyGroupDao.insert(groups)
+        }
+        if (rule && content.has("diversionRules")) {
+            val rules = mutableListOf<DiversionRule>()
+            val jsonRules = content.getJSONArray("diversionRules")
+            for (i in 0 until jsonRules.length()) {
+                val data = Util.b64Decode(jsonRules[i] as String)
+                val parcel = Parcel.obtain()
+                parcel.unmarshall(data, 0, data.size)
+                parcel.setDataPosition(0)
+                rules.add(ParcelizeBridge.createDiversionRule(parcel))
+                parcel.recycle()
+            }
+            SagerDatabase.diversionRuleDao.reset()
+            SagerDatabase.diversionRuleDao.insert(rules)
         }
         if (setting && content.has("settings")) {
             val settings = mutableListOf<KeyValuePair>()

@@ -163,6 +163,9 @@ abstract class GroupUpdater {
         suspend fun finishUpdate(proxyGroup: ProxyGroup) {
             updating.remove(proxyGroup.id)
             progress.remove(proxyGroup.id)
+            runCatching {
+                io.nekohasekai.sagernet.database.DiversionManager.reconcileAfterGroupUpdate(proxyGroup.id)
+            }
             GroupManager.postUpdate(proxyGroup)
         }
 

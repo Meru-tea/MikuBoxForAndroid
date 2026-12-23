@@ -166,6 +166,23 @@ class VpnService : BaseVpnService(),
                 bypass = false
             }
 
+            val diversionApps = io.nekohasekai.sagernet.database.DiversionManager.getAllEnabledDiversionPackages()
+            if (proxyApps && diversionApps.isNotEmpty()) {
+                if (bypass) {
+                    val overridden = individual.intersect(diversionApps)
+                    if (overridden.isNotEmpty()) {
+                        individual.removeAll(overridden)
+                        Logs.d("Diversion anti-conflict: removed from bypass -> ${overridden.joinToString(", ")}")
+                    }
+                } else {
+                    val addedForDiversion = diversionApps.subtract(individual)
+                    if (addedForDiversion.isNotEmpty()) {
+                        individual.addAll(addedForDiversion)
+                        Logs.d("Diversion anti-conflict: added to allow -> ${addedForDiversion.joinToString(", ")}")
+                    }
+                }
+            }
+
             val added = mutableListOf<String>()
 
             individual.apply {
