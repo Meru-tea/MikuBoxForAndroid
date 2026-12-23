@@ -486,25 +486,27 @@ object DiversionClashApi {
             "http://ip-api.com/json/?fields=status,country,countryCode,regionName,city,isp,query"
         )
         for (url in endpoints) {
-            try {
+            val info = try {
                 val req = Request.Builder()
                     .url(url)
                     .header("User-Agent", "curl/8.5.0")
                     .get()
                     .build()
                 client.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) continue
-                    val body = resp.body?.string() ?: continue
+                    if (!resp.isSuccessful) return@use null
+                    val body = resp.body?.string() ?: return@use null
                     val obj = JSONObject(body)
                     val ip = obj.optString("ip", "").ifBlank { obj.optString("query", "") }
-                    if (ip.isBlank()) continue
+                    if (ip.isBlank()) return@use null
                     val country = obj.optString("country", "")
                     val city = obj.optString("city", "").ifBlank { obj.optString("regionName", "") }
                     val isp = obj.optString("isp", "").ifBlank { obj.optString("organization", "") }
-                    return@withContext ExitIpInfo(ip, country, city, isp)
+                    ExitIpInfo(ip, country, city, isp)
                 }
             } catch (_: Exception) {
+                null
             }
+            if (info != null) return@withContext info
         }
         null
     }
