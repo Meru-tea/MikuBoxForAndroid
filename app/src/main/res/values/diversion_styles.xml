@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+        Diversion Center styles built strictly on Widget.MaterialComponents.* parents
+        (matching Theme.SagerNet's base theme) while using M3 color role tokens and
+        TextAppearance.M3.Sys.Typescale.* typography defined by MikuBox.
+        Using raw Widget.Material3.* styles under Theme.MaterialComponents crashes
+        inflation because M3-only theme attributes (textAppearanceLabelLarge,
+        textAppearanceBodySmall, shapeAppearanceCornerSmall, etc.) are absent.
+    -->
+
+    <style name="Widget.MikuBox.Diversion.Button.Tonal" parent="@style/Widget.MaterialComponents.Button.UnelevatedButton">
+        <item name="backgroundTint">?attr/colorSecondaryContainer</item>
+        <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
+        <item name="iconTint">?attr/colorOnSecondaryContainer</item>
+        <item name="rippleColor">@color/chip_ripple_color</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:textAppearance">@style/TextAppearance.M3.Sys.Typescale.TitleSmall</item>
+    </style>
+
+    <style name="Widget.MikuBox.Diversion.Button.Outlined" parent="@style/Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="strokeColor">?attr/colorOutline</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="iconTint">?attr/colorPrimary</item>
+        <item name="rippleColor">@color/chip_ripple_color</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:textAppearance">@style/TextAppearance.M3.Sys.Typescale.TitleSmall</item>
+    </style>
+
+    <style name="Widget.MikuBox.Diversion.Button.Filled" parent="@style/Widget.MaterialComponents.Button.UnelevatedButton">
+        <item name="backgroundTint">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+        <item name="iconTint">?attr/colorOnPrimary</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:textAppearance">@style/TextAppearance.M3.Sys.Typescale.TitleSmall</item>
+    </style>
+
+    <style name="Widget.MikuBox.Diversion.Chip.Filter" parent="@style/Widget.MaterialComponents.Chip.Filter">
+        <item name="android:textAppearance">@style/TextAppearance.M3.Sys.Typescale.TitleSmall</item>
+        <item name="chipBackgroundColor">@color/diversion_chip_bg</item>
+        <item name="android:textColor">@color/diversion_chip_text</item>
+        <item name="chipStrokeColor">@color/diversion_chip_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="checkedIconTint">?attr/colorOnSecondaryContainer</item>
+        <item name="rippleColor">@color/chip_ripple_color</item>
+        <item name="chipCornerRadius">10dp</item>
+        <item name="chipMinHeight">34dp</item>
+    </style>
+
+    <style name="Widget.MikuBox.Diversion.TextInputLayout" parent="@style/AppTheme.TextInputLayout">
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="boxStrokeColor">?attr/colorPrimary</item>
+        <item name="hintTextColor">?attr/colorPrimary</item>
+        <item name="helperTextTextColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+</resources>

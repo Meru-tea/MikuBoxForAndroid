@@ -48,7 +48,7 @@
                     android:padding="16dp">
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.MikuBox.Diversion.TextInputLayout"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/diversion_field_strategy_name">
@@ -79,21 +79,21 @@
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chip_mode_selector"
-                            style="@style/Widget.Material3.Chip.Filter"
+                            style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/diversion_mode_selector" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chip_mode_urltest"
-                            style="@style/Widget.Material3.Chip.Filter"
+                            style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/diversion_mode_urltest" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chip_mode_failover"
-                            style="@style/Widget.Material3.Chip.Filter"
+                            style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/diversion_mode_failover" />
@@ -171,7 +171,7 @@
                     android:padding="16dp">
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.MikuBox.Diversion.TextInputLayout"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/diversion_field_include_filter"
@@ -199,7 +199,7 @@
                     </HorizontalScrollView>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.MikuBox.Diversion.TextInputLayout"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
@@ -299,7 +299,7 @@
                             android:orientation="horizontal">
 
                             <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                                style="@style/Widget.MikuBox.Diversion.TextInputLayout"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="8dp"
@@ -315,7 +315,7 @@
 
                             <com.google.android.material.textfield.TextInputLayout
                                 android:id="@+id/tolerance_layout"
-                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                                style="@style/Widget.MikuBox.Diversion.TextInputLayout"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -330,7 +330,7 @@
                         </LinearLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            style="@style/Widget.MikuBox.Diversion.TextInputLayout"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"

@@ -27,7 +27,7 @@
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            style="@style/Widget.MikuBox.Diversion.TextInputLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
@@ -74,7 +74,7 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chip_filter_all"
-                        style="@style/Widget.Material3.Chip.Filter"
+                        style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:checked="true"
@@ -82,14 +82,14 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chip_filter_assigned"
-                        style="@style/Widget.Material3.Chip.Filter"
+                        style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/diversion_filter_assigned" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chip_filter_unassigned"
-                        style="@style/Widget.Material3.Chip.Filter"
+                        style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/diversion_filter_unassigned" />
@@ -97,7 +97,7 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_show_system"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
@@ -153,7 +153,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_assign_existing"
-                    style="@style/Widget.Material3.Button.TonalButton"
+                    style="@style/Widget.MikuBox.Diversion.Button.Tonal"
                     android:layout_width="wrap_content"
                     android:layout_height="38dp"
                     android:layout_marginEnd="6dp"
@@ -165,7 +165,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_assign_new"
-                    style="@style/Widget.Material3.Button"
+                    style="@style/Widget.MikuBox.Diversion.Button.Filled"
                     android:layout_width="wrap_content"
                     android:layout_height="38dp"
                     android:insetTop="0dp"
@@ -176,7 +176,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_picker_done"
-                    style="@style/Widget.Material3.Button"
+                    style="@style/Widget.MikuBox.Diversion.Button.Filled"
                     android:layout_width="wrap_content"
                     android:layout_height="38dp"
                     android:insetTop="0dp"

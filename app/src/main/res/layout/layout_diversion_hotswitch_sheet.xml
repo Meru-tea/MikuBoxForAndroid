@@ -54,7 +54,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_sheet_test"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/Widget.MikuBox.Diversion.Button.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="38dp"
             android:insetTop="0dp"

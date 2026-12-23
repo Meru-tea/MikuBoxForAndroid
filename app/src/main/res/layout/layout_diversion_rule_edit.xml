@@ -48,7 +48,7 @@
                     android:padding="16dp">
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.MikuBox.Diversion.TextInputLayout"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/diversion_field_name">
@@ -120,42 +120,42 @@
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chip_target_provider"
-                            style="@style/Widget.Material3.Chip.Filter"
+                            style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/diversion_target_provider" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chip_target_strategy"
-                            style="@style/Widget.Material3.Chip.Filter"
+                            style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/diversion_target_strategy_group" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chip_target_node"
-                            style="@style/Widget.Material3.Chip.Filter"
+                            style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/diversion_target_single_node" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chip_target_default"
-                            style="@style/Widget.Material3.Chip.Filter"
+                            style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/diversion_target_default" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chip_target_direct"
-                            style="@style/Widget.Material3.Chip.Filter"
+                            style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/route_bypass" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chip_target_block"
-                            style="@style/Widget.Material3.Chip.Filter"
+                            style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/route_block" />
@@ -171,7 +171,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_pick_target"
-                            style="@style/Widget.Material3.Button.TonalButton"
+                            style="@style/Widget.MikuBox.Diversion.Button.Tonal"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/diversion_field_select_target"
@@ -202,21 +202,21 @@
 
                                 <com.google.android.material.chip.Chip
                                     android:id="@+id/chip_prov_urltest"
-                                    style="@style/Widget.Material3.Chip.Filter"
+                                    style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/diversion_mode_urltest" />
 
                                 <com.google.android.material.chip.Chip
                                     android:id="@+id/chip_prov_selector"
-                                    style="@style/Widget.Material3.Chip.Filter"
+                                    style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/diversion_mode_selector" />
 
                                 <com.google.android.material.chip.Chip
                                     android:id="@+id/chip_prov_failover"
-                                    style="@style/Widget.Material3.Chip.Filter"
+                                    style="@style/Widget.MikuBox.Diversion.Chip.Filter"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/diversion_mode_failover" />
@@ -271,7 +271,7 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_select_apps"
-                            style="@style/Widget.Material3.Button.TonalButton"
+                            style="@style/Widget.MikuBox.Diversion.Button.Tonal"
                             android:layout_width="wrap_content"
                             android:layout_height="40dp"
                             android:insetTop="0dp"
@@ -329,7 +329,7 @@
                     android:padding="16dp">
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.MikuBox.Diversion.TextInputLayout"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/diversion_field_domains"
@@ -358,7 +358,7 @@
                     </HorizontalScrollView>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        style="@style/Widget.MikuBox.Diversion.TextInputLayout"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
