@@ -76,11 +76,12 @@ jobs:
           gh release download "$VER_GEOSITE" -R SagerNet/sing-geosite --pattern "geosite.db" --dir app/src/main/assets/sing-box
           xz -9 app/src/main/assets/sing-box/geoip.db
           xz -9 app/src/main/assets/sing-box/geosite.db
-          KEYSTORE_PASS="${{ secrets.KEYSTORE_PASS }}" ALIAS_NAME="${{ secrets.ALIAS_NAME }}" ALIAS_PASS="${{ secrets.ALIAS_PASS }}" ./gradlew app:assembleOssRelease
           mkdir -p release_apks
           if [ -n "${{ secrets.KEYSTORE_PASS }}" ]; then
+            KEYSTORE_PASS="${{ secrets.KEYSTORE_PASS }}" ALIAS_NAME="${{ secrets.ALIAS_NAME }}" ALIAS_PASS="${{ secrets.ALIAS_PASS }}" ./gradlew app:assembleOssRelease
             find app/build/outputs/apk/oss/release -maxdepth 1 -name "*.apk" -exec cp {} release_apks/ \;
           else
+            ./gradlew app:assembleOssRelease
             keytool -genkeypair -v -keystore /tmp/mikubox-release.jks -storetype PKCS12 -alias mikubox \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass mikubox123456 -keypass mikubox123456 \
