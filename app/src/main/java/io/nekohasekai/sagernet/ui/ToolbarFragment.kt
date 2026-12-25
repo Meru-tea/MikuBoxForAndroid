@@ -37,8 +37,10 @@ open class ToolbarFragment : Fragment {
         }
     }
 
+    protected fun isToolbarInitialized(): Boolean = ::toolbar.isInitialized
+
     open fun syncNavigationIcon() {
-        if (!::toolbar.isInitialized) return
+        if (!isToolbarInitialized()) return
         val act = activity
         if (act is NavigationHost && act.isPersistentNavigationVisible()) {
             toolbar.navigationIcon = null

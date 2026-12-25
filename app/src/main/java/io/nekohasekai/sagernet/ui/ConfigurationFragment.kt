@@ -148,7 +148,7 @@ class ConfigurationFragment @JvmOverloads constructor(
 
     override fun syncNavigationIcon() {
         if (select) {
-            if (::toolbar.isInitialized) {
+            if (isToolbarInitialized()) {
                 toolbar.setNavigationIcon(R.drawable.ic_navigation_close)
             }
             return
