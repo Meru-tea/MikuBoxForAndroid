@@ -2,7 +2,9 @@
 <androidx.recyclerview.widget.RecyclerView
     android:scrollbarSize="0.0dip"
     android:id="@+id/configuration_list"
-    android:paddingBottom="64.0dip"
+    android:paddingStart="8.0dip"
+    android:paddingEnd="8.0dip"
+    android:paddingBottom="96.0dip"
     android:clipToPadding="false"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"

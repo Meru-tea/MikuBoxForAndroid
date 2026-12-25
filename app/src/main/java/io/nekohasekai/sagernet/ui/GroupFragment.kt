@@ -82,7 +82,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
         groupListView = view.findViewById(R.id.group_list)
         layoutManager = io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
             groupListView,
-            minItemWidthDp = 280,
+            minItemWidthDp = 340,
             maxSpan = 3,
         )
         groupAdapter = GroupAdapter()

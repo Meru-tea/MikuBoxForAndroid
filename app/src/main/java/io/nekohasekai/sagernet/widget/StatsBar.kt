@@ -8,7 +8,6 @@ import android.view.View
 import android.widget.TextView
 import androidx.appcompat.widget.TooltipCompat
 import androidx.coordinatorlayout.widget.CoordinatorLayout
-import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomappbar.BottomAppBar
 import com.neko.marquee.text.AutoMarqueeTextView
@@ -85,7 +84,7 @@ class StatsBar @JvmOverloads constructor(
     }
 
     fun changeState(state: BaseService.State) {
-        val activity = context as? LifecycleOwner ?: return
+        val activity = context.findLifecycleOwner() ?: return
         activity.lifecycleScope.launch(Dispatchers.Main) {
             delay(100L)
             when (state) {
@@ -192,7 +191,7 @@ class StatsBar @JvmOverloads constructor(
     }
 
     fun testConnection() {
-        val activity = context as MainActivity
+        val activity = context.findActivity() as? MainActivity ?: return
         isEnabled = false
         setStatus(app.getText(R.string.connection_test_testing))
 

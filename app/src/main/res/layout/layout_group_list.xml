@@ -122,7 +122,7 @@
             android:orientation="horizontal">
             <ScrollView
                 android:id="@+id/group_side_pane"
-                android:layout_width="208dp"
+                android:layout_width="188dp"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:paddingTop="16dp"

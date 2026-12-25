@@ -48,24 +48,31 @@ object AdaptiveLayout {
         else -> WindowWidthClass.COMPACT
     }
 
-    fun windowWidthClass(context: Context): WindowWidthClass =
-        widthClassOf(context.resources.configuration.screenWidthDp)
+    fun isPortraitPhone(config: Configuration): Boolean =
+        config.smallestScreenWidthDp in 1 until MEDIUM_MIN_WIDTH_DP &&
+            config.orientation == Configuration.ORIENTATION_PORTRAIT &&
+            config.screenWidthDp < 720
 
-    fun windowWidthClass(config: Configuration): WindowWidthClass =
-        widthClassOf(config.screenWidthDp)
+    fun windowWidthClass(context: Context): WindowWidthClass =
+        windowWidthClass(context.resources.configuration)
+
+    fun windowWidthClass(config: Configuration): WindowWidthClass {
+        if (isPortraitPhone(config)) return WindowWidthClass.COMPACT
+        return widthClassOf(config.screenWidthDp)
+    }
 
     fun isLargeScreen(context: Context): Boolean =
-        context.resources.configuration.screenWidthDp >= MEDIUM_MIN_WIDTH_DP
+        windowWidthClass(context) != WindowWidthClass.COMPACT
 
     fun isExpanded(context: Context): Boolean =
-        context.resources.configuration.screenWidthDp >= EXPANDED_MIN_WIDTH_DP
+        windowWidthClass(context) == WindowWidthClass.EXPANDED
 
     fun contentWidthDp(
         context: Context,
         config: Configuration = context.resources.configuration,
     ): Int {
         val screenW = config.screenWidthDp
-        return when (widthClassOf(screenW)) {
+        return when (windowWidthClass(config)) {
             WindowWidthClass.COMPACT -> screenW
             WindowWidthClass.MEDIUM -> (screenW - NAVIGATION_RAIL_WIDTH_DP).coerceAtLeast(0)
             WindowWidthClass.EXPANDED -> (screenW - PERMANENT_DRAWER_WIDTH_DP).coerceAtLeast(0)
@@ -77,10 +84,10 @@ object AdaptiveLayout {
 
     fun adaptiveSpanCount(
         availableWidthDp: Int,
-        minItemWidthDp: Int = 256,
+        minItemWidthDp: Int = 340,
         maxSpan: Int = 3,
     ): Int {
-        if (availableWidthDp <= 0 || minItemWidthDp <= 0) return 1
+        if (availableWidthDp < MEDIUM_MIN_WIDTH_DP || minItemWidthDp <= 0) return 1
         return (availableWidthDp / minItemWidthDp).coerceIn(1, maxSpan)
     }
 
@@ -91,9 +98,8 @@ object AdaptiveLayout {
     }
 
     /**
-     * Unlocks rotation on tablets/foldables (>=600dp) while keeping phones (<600dp) in portrait.
-     * Note: Android 12L+/16 may override orientation on large screens regardless; using
-     * smallestScreenWidthDp ensures rotating a phone never unlocks portrait mid-rotation.
+     * Unlocks rotation on tablets/foldables (smallestScreenWidthDp >= 600dp) while keeping
+     * phones in portrait even if temporarily rotated or running custom DPI.
      */
     fun applyOrientationPolicy(activity: Activity, forcePortrait: Boolean = false) {
         if (forcePortrait) {
@@ -103,8 +109,7 @@ object AdaptiveLayout {
             return
         }
         val config = activity.resources.configuration
-        val isTabletOrFoldable = config.smallestScreenWidthDp >= MEDIUM_MIN_WIDTH_DP ||
-            config.screenWidthDp >= MEDIUM_MIN_WIDTH_DP
+        val isTabletOrFoldable = config.smallestScreenWidthDp >= MEDIUM_MIN_WIDTH_DP
         val target = if (isTabletOrFoldable) {
             ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         } else {
@@ -150,18 +155,34 @@ object AdaptiveLayout {
         }
     }
 
+    private fun resolveSpanForView(
+        context: Context,
+        availableWidthDp: Int,
+        minItemWidthDp: Int,
+        maxSpan: Int,
+    ): Int {
+        val config = context.resources.configuration
+        if (isPortraitPhone(config) || config.screenWidthDp < MEDIUM_MIN_WIDTH_DP) return 1
+        return adaptiveSpanCount(availableWidthDp, minItemWidthDp, maxSpan)
+    }
+
     /**
      * Configures a [RecyclerView] with a [FixedGridLayoutManager] whose span count updates
      * automatically as the view width changes (rotation, split screen, dual-pane toggle).
      */
     fun attachAdaptiveGrid(
         recyclerView: RecyclerView,
-        minItemWidthDp: Int = 256,
+        minItemWidthDp: Int = 340,
         maxSpan: Int = 3,
         initialWidthDp: Int = contentWidthDp(recyclerView.context),
         onSpanChanged: ((Int) -> Unit)? = null,
     ): FixedGridLayoutManager {
-        val initialSpan = adaptiveSpanCount(initialWidthDp, minItemWidthDp, maxSpan)
+        val initialSpan = resolveSpanForView(
+            recyclerView.context,
+            initialWidthDp,
+            minItemWidthDp,
+            maxSpan,
+        )
         val gridLayoutManager = FixedGridLayoutManager(recyclerView, initialSpan)
         recyclerView.layoutManager = gridLayoutManager
         onSpanChanged?.invoke(initialSpan)
@@ -172,7 +193,7 @@ object AdaptiveLayout {
             if (newWidth <= 0 || newWidth == oldWidth) return@addOnLayoutChangeListener
             val innerPx = (newWidth - view.paddingLeft - view.paddingRight).coerceAtLeast(0)
             val widthDp = pxToDp(view.context, innerPx)
-            val targetSpan = adaptiveSpanCount(widthDp, minItemWidthDp, maxSpan)
+            val targetSpan = resolveSpanForView(view.context, widthDp, minItemWidthDp, maxSpan)
             if (gridLayoutManager.spanCount != targetSpan) {
                 gridLayoutManager.spanCount = targetSpan
                 recyclerView.invalidateItemDecorations()

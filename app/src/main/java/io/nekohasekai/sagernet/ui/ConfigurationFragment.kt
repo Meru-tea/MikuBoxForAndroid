@@ -186,6 +186,19 @@ class ConfigurationFragment @JvmOverloads constructor(
 
     override fun onQueryTextSubmit(query: String): Boolean = false
 
+    private fun syncGroupPagerOrientation(vertical: Boolean) {
+        if (!::groupPager.isInitialized) return
+        val targetOrientation = if (vertical) {
+            ViewPager2.ORIENTATION_VERTICAL
+        } else {
+            ViewPager2.ORIENTATION_HORIZONTAL
+        }
+        if (groupPager.orientation != targetOrientation) {
+            groupPager.orientation = targetOrientation
+        }
+        groupPager.isUserInputEnabled = !vertical
+    }
+
     private fun updateGroupPaneMode(widthPx: Int) {
         if (widthPx <= 0 || !::adapter.isInitialized) return
         val ctx = context ?: return
@@ -197,6 +210,7 @@ class ConfigurationFragment @JvmOverloads constructor(
         groupSidePane?.isVisible = showDual
         groupSideDivider?.isVisible = showDual
         groupTabCard?.isGone = showDual || !hasMultipleGroups
+        syncGroupPagerOrientation(showDual)
 
         if (showDual) {
             rebuildSideGroupList()
@@ -219,6 +233,7 @@ class ConfigurationFragment @JvmOverloads constructor(
         groupSidePane?.isVisible = showDual
         groupSideDivider?.isVisible = showDual
         groupTabCard?.isGone = showDual || !hasMultipleGroups
+        syncGroupPagerOrientation(showDual)
         if (!showDual) return
 
         val inflater = LayoutInflater.from(ctx)
@@ -1294,7 +1309,7 @@ class ConfigurationFragment @JvmOverloads constructor(
             configurationListView = view.findViewById(R.id.configuration_list)
             val gridManager = io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
                 configurationListView,
-                minItemWidthDp = 256,
+                minItemWidthDp = 340,
                 maxSpan = 3,
             )
             layoutManager = gridManager

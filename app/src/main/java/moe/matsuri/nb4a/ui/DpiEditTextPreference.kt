@@ -1,6 +1,5 @@
 package moe.matsuri.nb4a.ui
 
-import android.app.Activity
 import android.content.Context
 import android.util.AttributeSet
 import android.widget.Toast
@@ -9,6 +8,7 @@ import androidx.preference.PreferenceViewHolder
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.ktx.findActivity
 import io.nekohasekai.sagernet.utils.DPIController
 import io.nekohasekai.sagernet.utils.showBlur
 
@@ -39,7 +39,7 @@ class DpiEditTextPreference @JvmOverloads constructor(
                         Toast.LENGTH_SHORT
                     ).show()
 
-                    (context as? Activity)?.recreate()
+                    context.findActivity()?.recreate()
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .showBlur()

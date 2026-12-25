@@ -49,7 +49,7 @@ class AssetsActivity : ThemedActivity() {
         
         io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
             layout.recyclerView,
-            minItemWidthDp = 280,
+            minItemWidthDp = 340,
             maxSpan = 3,
         )
         adapter = AssetAdapter()

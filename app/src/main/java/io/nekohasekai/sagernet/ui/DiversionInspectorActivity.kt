@@ -105,7 +105,7 @@ class DiversionInspectorActivity : ThemedActivity() {
         connAdapter = ConnectionAdapter()
         io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
             binding.connRecycler,
-            minItemWidthDp = 280,
+            minItemWidthDp = 320,
             maxSpan = 3,
         )
         binding.connRecycler.adapter = connAdapter
@@ -113,7 +113,7 @@ class DiversionInspectorActivity : ThemedActivity() {
         trafficAdapter = TrafficAdapter()
         io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
             binding.trafficRecycler,
-            minItemWidthDp = 280,
+            minItemWidthDp = 320,
             maxSpan = 3,
         )
         binding.trafficRecycler.adapter = trafficAdapter
