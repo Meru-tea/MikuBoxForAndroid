@@ -62,7 +62,7 @@ class ChainSettingsActivity : ProfileSettingsActivity<ChainBean>(R.layout.uwu_co
         configurationList = findViewById(R.id.configuration_list)
         val gridManager = io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
             configurationList,
-            minItemWidthDp = 280,
+            minItemWidthDp = 340,
             maxSpan = 2,
         )
         layoutManager = gridManager

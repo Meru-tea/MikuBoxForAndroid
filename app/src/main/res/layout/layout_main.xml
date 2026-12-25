@@ -129,20 +129,25 @@
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom"
-                android:fitsSystemWindows="true"
+                android:fitsSystemWindows="false"
+                android:minHeight="0dp"
                 android:nextFocusUp="@+id/fab"
                 app:backgroundTint="?colorPrimary"
                 app:contentInsetStart="0.0dip"
                 app:elevation="0.0dip"
                 app:hideOnScroll="true"
-                app:layout_scrollFlags="enterAlways|scroll">
+                app:layout_scrollFlags="enterAlways|scroll"
+                app:paddingBottomSystemWindowInsets="false"
+                app:paddingLeftSystemWindowInsets="false"
+                app:paddingRightSystemWindowInsets="false">
 
                 <LinearLayout
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
                     android:background="?android:selectableItemBackground"
                     android:orientation="vertical"
-                    android:padding="16.0dip">
+                    android:paddingHorizontal="20dp"
+                    android:paddingVertical="12dp">
 
                     <TextView
                         android:id="@+id/tx"
@@ -178,7 +183,8 @@
                         android:singleLine="true"
                         android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleSmall"
                         android:textColor="?android:textColorPrimaryInverse"
-                        android:textSize="14.0sp" />
+                        android:textSize="14.0sp"
+                        android:visibility="gone" />
 
                     <com.neko.marquee.text.AutoMarqueeTextView
                         android:id="@+id/status"

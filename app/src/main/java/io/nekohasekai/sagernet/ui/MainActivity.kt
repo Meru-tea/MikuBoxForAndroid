@@ -284,46 +284,72 @@ class MainActivity : ThemedActivity(),
         }
     }
 
+    private var lastBottomInset: Int = 0
+
     private fun updateStatsBarAppearance(isLarge: Boolean) {
         val radius = dp2px(28).toFloat()
-        (binding.stats.background as? MaterialShapeDrawable)?.let { barBackground ->
-            val builder = barBackground.shapeAppearanceModel.toBuilder()
-                .setTopLeftCorner(CornerFamily.ROUNDED, radius)
-                .setTopRightCorner(CornerFamily.ROUNDED, radius)
-            if (isLarge) {
-                builder
-                    .setBottomLeftCorner(CornerFamily.ROUNDED, radius)
-                    .setBottomRightCorner(CornerFamily.ROUNDED, radius)
-            } else {
-                builder
-                    .setBottomLeftCorner(CornerFamily.ROUNDED, 0f)
-                    .setBottomRightCorner(CornerFamily.ROUNDED, 0f)
-            }
-            barBackground.shapeAppearanceModel = builder.build()
-            barBackground.elevation = 0f
+        val shapeBuilder = com.google.android.material.shape.ShapeAppearanceModel.builder()
+            .setTopLeftCorner(CornerFamily.ROUNDED, radius)
+            .setTopRightCorner(CornerFamily.ROUNDED, radius)
+        if (isLarge) {
+            shapeBuilder
+                .setBottomLeftCorner(CornerFamily.ROUNDED, radius)
+                .setBottomRightCorner(CornerFamily.ROUNDED, radius)
+        } else {
+            shapeBuilder
+                .setBottomLeftCorner(CornerFamily.ROUNDED, 0f)
+                .setBottomRightCorner(CornerFamily.ROUNDED, 0f)
         }
+        val barBackground = MaterialShapeDrawable(shapeBuilder.build()).apply {
+            fillColor = ColorStateList.valueOf(getColorAttr(R.attr.colorPrimary))
+            elevation = 0f
+        }
+        binding.stats.backgroundTintList = null
+        binding.stats.background = barBackground
+        binding.stats.minimumHeight = 0
+        binding.stats.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+        binding.stats.clipToOutline = true
 
         val lp = binding.stats.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams ?: return
+        val newWidth: Int
+        val newGravity: Int
+        val newLeft: Int
+        val newRight: Int
+        val newBottom: Int
+        val newBottomPad: Int
         if (isLarge) {
             val containerWidth = binding.coordinator.width.takeIf { it > 0 }
                 ?: dp2px(AdaptiveLayout.contentWidthDp(this))
             val sideMargin = dp2px(16)
-            val targetWidth = (containerWidth - sideMargin * 2)
+            newWidth = (containerWidth - sideMargin * 2)
                 .coerceAtMost(dp2px(AdaptiveLayout.STATS_BAR_MAX_WIDTH_DP))
                 .coerceAtLeast(0)
-            lp.width = targetWidth
-            lp.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            lp.leftMargin = sideMargin
-            lp.rightMargin = sideMargin
-            lp.bottomMargin = dp2px(12)
+            newGravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            newLeft = sideMargin
+            newRight = sideMargin
+            newBottom = lastBottomInset + dp2px(12)
+            newBottomPad = 0
         } else {
-            lp.width = ViewGroup.LayoutParams.MATCH_PARENT
-            lp.gravity = Gravity.BOTTOM
-            lp.leftMargin = 0
-            lp.rightMargin = 0
-            lp.bottomMargin = 0
+            newWidth = ViewGroup.LayoutParams.MATCH_PARENT
+            newGravity = Gravity.BOTTOM
+            newLeft = 0
+            newRight = 0
+            newBottom = 0
+            newBottomPad = lastBottomInset
         }
-        binding.stats.layoutParams = lp
+        if (binding.stats.paddingBottom != newBottomPad) {
+            binding.stats.updatePadding(bottom = newBottomPad)
+        }
+        if (lp.width != newWidth || lp.gravity != newGravity ||
+            lp.leftMargin != newLeft || lp.rightMargin != newRight || lp.bottomMargin != newBottom
+        ) {
+            lp.width = newWidth
+            lp.gravity = newGravity
+            lp.leftMargin = newLeft
+            lp.rightMargin = newRight
+            lp.bottomMargin = newBottom
+            binding.stats.layoutParams = lp
+        }
     }
 
     private fun setupMainWindowInsets() {
@@ -338,6 +364,7 @@ class MainActivity : ThemedActivity(),
                 0
             }
             val bottomInset = systemBars.bottom
+            lastBottomInset = bottomInset
             val isPersistent = isPersistentNavigationVisible()
 
             binding.navRailContainer.updatePadding(
@@ -354,6 +381,7 @@ class MainActivity : ThemedActivity(),
                 left = if (isPersistent) 0 else safeLeft,
                 right = safeRight,
             )
+            updateStatsBarAppearance(isPersistent)
 
             supportFragmentManager.fragments.forEach { fragment ->
                 fragment.view?.findViewById<AppBarLayout>(R.id.appbar)?.updatePadding(top = topInset)

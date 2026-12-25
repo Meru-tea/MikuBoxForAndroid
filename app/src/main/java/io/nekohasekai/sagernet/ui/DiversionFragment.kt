@@ -498,7 +498,7 @@ class DiversionRulesTabFragment : Fragment() {
         adapter = RulesAdapter()
         io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
             binding.diversionRuleList,
-            minItemWidthDp = 280,
+            minItemWidthDp = 340,
             maxSpan = 3,
         )
         binding.diversionRuleList.adapter = adapter
@@ -830,7 +830,7 @@ class DiversionProvidersTabFragment : Fragment() {
         adapter = ProvidersAdapter()
         io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
             binding.providersRecycler,
-            minItemWidthDp = 280,
+            minItemWidthDp = 340,
             maxSpan = 3,
         )
         binding.providersRecycler.adapter = adapter

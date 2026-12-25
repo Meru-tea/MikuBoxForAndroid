@@ -36,6 +36,11 @@
         <item name="cornerSize">50.0%</item>
     </style>
     
+    <style name="AppTheme.Widget.Material3.CardView" parent="@style/Widget.Material3.CardView.Filled">
+        <item name="strokeWidth">0dp</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+
     <style name="ThemeOverlay.Material3.NavigationView" parent="">
         <item name="android:listDivider">?colorOutline</item>
     </style>
@@ -790,6 +795,7 @@
         <item name="itemShapeAppearance">@style/ShapeAppearance.Material3.MediumComponent</item>
         <item name="bottomSheetDialogTheme">@style/Theme.SagerNet.BottomSheetDialog</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet</item>
+        <item name="materialCardViewStyle">@style/AppTheme.Widget.Material3.CardView</item>
         <item name="popupMenuBackground">@drawable/uwu_bg_popup</item>
         <item name="popupMenuStyle">@style/AppTheme.PopupMenu</item>
         <item name="preferenceTheme">@style/AppTheme.Preference</item>
@@ -891,6 +897,7 @@
         <item name="fabColorBackground">?colorPrimary</item>
         <item name="itemShapeAppearance">@style/ShapeAppearance.Material3.MediumComponent</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet</item>
+        <item name="materialCardViewStyle">@style/AppTheme.Widget.Material3.CardView</item>
         <item name="popupMenuBackground">@drawable/uwu_bg_popup</item>
         <item name="primaryOrTextPrimary">?colorPrimary</item>
         <item name="primaryOrTextSecondary">?colorPrimary</item>

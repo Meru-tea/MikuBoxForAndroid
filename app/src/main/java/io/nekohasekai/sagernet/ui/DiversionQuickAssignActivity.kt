@@ -81,7 +81,7 @@ class DiversionQuickAssignActivity : ThemedActivity() {
         adapter = AppAssignAdapter()
         io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
             binding.quickAssignList,
-            minItemWidthDp = 280,
+            minItemWidthDp = 320,
             maxSpan = 3,
         )
         binding.quickAssignList.adapter = adapter

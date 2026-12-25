@@ -244,7 +244,7 @@ class AppManagerActivity : ThemedActivity(),
         initProxiedUids()
         io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
             binding.list,
-            minItemWidthDp = 260,
+            minItemWidthDp = 320,
             maxSpan = 3,
         )
         binding.list.itemAnimator = DefaultItemAnimator()

@@ -61,7 +61,7 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route),
         ruleListView = view.findViewById(R.id.route_list)
         io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
             ruleListView,
-            minItemWidthDp = 280,
+            minItemWidthDp = 340,
             maxSpan = 3,
         )
         ruleAdapter = RuleAdapter()
