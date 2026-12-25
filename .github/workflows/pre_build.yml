@@ -11,24 +11,31 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Golang Status
-        run: find buildScript libcore/*.sh | xargs cat | sha1sum > golang_status
+        run: find buildScript libcore/*.sh | sort | xargs cat | sha1sum > golang_status
       - name: Libcore Status
-        run: git ls-files libcore | xargs cat | sha1sum > libcore_status
+        run: git ls-files libcore | sort | xargs cat | sha1sum > libcore_status
       - name: LibCore Cache
         id: cache
         uses: actions/cache@v4
         with:
           path: |
             app/libs/libcore.aar
-          key: ${{ hashFiles('.github/workflows/*', 'golang_status', 'libcore_status') }}
+          key: libcore-${{ hashFiles('golang_status', 'libcore_status') }}
       - name: Install Golang
         if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/setup-go@v5
         with:
-          go-version: ^1.25
+          go-version: "1.24.3"
+          cache: false
       - name: Native Build
         if: steps.cache.outputs.cache-hit != 'true'
         run: ./run lib core
+      - name: Upload LibCore Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libcore-aar
+          path: app/libs/libcore.aar
+          if-no-files-found: error
 
   build:
     name: Build OSS APK
@@ -39,17 +46,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Golang Status
-        run: find buildScript libcore/*.sh | xargs cat | sha1sum > golang_status
-      - name: Libcore Status
-        run: git ls-files libcore | xargs cat | sha1sum > libcore_status
-      
-      - name: LibCore Cache
-        uses: actions/cache@v4
+      - name: Download LibCore Artifact
+        uses: actions/download-artifact@v4
         with:
-          path: |
-            app/libs/libcore.aar
-          key: ${{ hashFiles('.github/workflows/*', 'golang_status', 'libcore_status') }}
+          name: libcore-aar
+          path: app/libs
       - name: Gradle cache
         uses: actions/cache@v4
         with:
@@ -59,6 +60,7 @@ jobs:
       - name: Gradle Build
         env:
           BUILD_PLUGIN: none
+          GH_TOKEN: ${{ github.token }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           ALIAS_NAME: ${{ secrets.ALIAS_NAME }}
@@ -67,18 +69,44 @@ jobs:
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           echo "ndk.dir=${ANDROID_HOME}/ndk/27.3.13750724" >> local.properties
           export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
-          ./run init action gradle
+          mkdir -p app/src/main/assets/sing-box
+          VER_GEOIP=$(gh release view -R SagerNet/sing-geoip --json tagName --jq .tagName)
+          VER_GEOSITE=$(gh release view -R SagerNet/sing-geosite --json tagName --jq .tagName)
+          echo -n "$VER_GEOIP" > app/src/main/assets/sing-box/geoip.version.txt
+          echo -n "$VER_GEOSITE" > app/src/main/assets/sing-box/geosite.version.txt
+          gh release download "$VER_GEOIP" -R SagerNet/sing-geoip --pattern "geoip.db" --dir app/src/main/assets/sing-box
+          gh release download "$VER_GEOSITE" -R SagerNet/sing-geosite --pattern "geosite.db" --dir app/src/main/assets/sing-box
+          xz -9 app/src/main/assets/sing-box/geoip.db
+          xz -9 app/src/main/assets/sing-box/geosite.db
+          mkdir -p preview_apks
+          APKSIGNER="${ANDROID_HOME}/build-tools/35.0.1/apksigner"
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASS" ]; then
             trap 'rm -f release.keystore' EXIT
             printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > release.keystore
+            ./gradlew app:assemblePreviewRelease
+            rm -f release.keystore
+            find app/build/outputs/apk/preview/release -maxdepth 1 -name "*.apk" -exec cp {} preview_apks/ \;
           else
             unset KEYSTORE_PASS ALIAS_NAME ALIAS_PASS
+            ./gradlew app:assemblePreviewRelease
+            keytool -genkeypair -v -keystore /tmp/mikubox-preview.jks -storetype PKCS12 -alias mikubox \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass mikubox123456 -keypass mikubox123456 \
+              -dname "CN=MikuBox, OU=Meru-tea, O=MikuBoxForAndroid, L=Unknown, S=Unknown, C=CN"
+            ZIPALIGN="${ANDROID_HOME}/build-tools/35.0.1/zipalign"
+            for apk in app/build/outputs/apk/preview/release/*.apk; do
+              base=$(basename "$apk")
+              clean_name="${base/-unsigned/}"
+              "$ZIPALIGN" -p -f 4 "$apk" "/tmp/${clean_name}.aligned"
+              "$APKSIGNER" sign --ks /tmp/mikubox-preview.jks --ks-key-alias mikubox \
+                --ks-pass pass:mikubox123456 --key-pass pass:mikubox123456 \
+                --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+                --out "preview_apks/${clean_name}" "/tmp/${clean_name}.aligned"
+              "$APKSIGNER" verify "preview_apks/${clean_name}"
+            done
           fi
-          ./gradlew app:assemblePreviewRelease
-          rm -f release.keystore
-          APK=$(find app/build/outputs/apk -name '*arm64-v8a*.apk')
-          APK=$(dirname $APK)
-          echo "APK=$APK" >> $GITHUB_ENV
+          rm -f preview_apks/*.idsig
+          echo "APK=preview_apks" >> $GITHUB_ENV
 
       - uses: actions/upload-artifact@v4
         with:
