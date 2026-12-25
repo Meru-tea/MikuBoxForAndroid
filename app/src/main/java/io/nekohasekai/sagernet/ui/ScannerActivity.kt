@@ -33,6 +33,8 @@ import java.util.concurrent.atomic.AtomicInteger
 class ScannerActivity : ThemedActivity(),
     CameraScan.OnScanResultCallback {
 
+    override val forcePortrait = true
+
     lateinit var binding: LayoutScannerBinding
     lateinit var cameraScan: CameraScan
 

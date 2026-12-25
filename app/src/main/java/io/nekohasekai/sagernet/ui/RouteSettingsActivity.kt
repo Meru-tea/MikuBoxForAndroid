@@ -266,6 +266,9 @@ class RouteSettingsActivity(
                 }
 
                 onMainDispatcher {
+                    findViewById<android.view.View>(R.id.settings)?.let {
+                        io.nekohasekai.sagernet.utils.AdaptiveLayout.applyReadableHorizontalPadding(it, maxWidthDp = 760)
+                    }
                     supportFragmentManager.beginTransaction()
                         .replace(R.id.settings, MyPreferenceFragmentCompat())
                         .commit()

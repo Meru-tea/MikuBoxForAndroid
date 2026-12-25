@@ -130,7 +130,14 @@ class ConfigurationFragment @JvmOverloads constructor(
     lateinit var adapter: GroupPagerAdapter
     lateinit var tabLayout: TabLayout
     lateinit var groupPager: ViewPager2
-    
+    private var groupTabCard: View? = null
+    private var groupSidePane: View? = null
+    private var groupSideList: LinearLayout? = null
+    private var groupSideDivider: View? = null
+    private var groupContentRow: View? = null
+    private var isDualPaneGroups = false
+    private val sideGroupRows = mutableListOf<TextView>()
+
     private lateinit var menuController: ConfigurationMenuController
 
     private val TAG_HOME_BANNER_DEFAULT = "DEFAULT_BANNER_HOME"
@@ -138,6 +145,16 @@ class ConfigurationFragment @JvmOverloads constructor(
     private var bannerLayoutListener: OnPreferenceDataStoreChangeListener? = null
 
     val alwaysShowAddress by lazy { DataStore.alwaysShowAddress }
+
+    override fun syncNavigationIcon() {
+        if (select) {
+            if (isToolbarInitialized()) {
+                toolbar.setNavigationIcon(R.drawable.ic_navigation_close)
+            }
+            return
+        }
+        super.syncNavigationIcon()
+    }
 
     fun getCurrentGroupFragment(): GroupFragment? {
         return try {
@@ -156,6 +173,10 @@ class ConfigurationFragment @JvmOverloads constructor(
                 DataStore.selectedGroup = adapter.groupList[position].id
             }
         }
+
+        override fun onPageSelected(position: Int) {
+            updateSideGroupSelection(position)
+        }
     }
 
     override fun onQueryTextChange(query: String): Boolean {
@@ -165,11 +186,74 @@ class ConfigurationFragment @JvmOverloads constructor(
 
     override fun onQueryTextSubmit(query: String): Boolean = false
 
+    private fun updateGroupPaneMode(widthPx: Int) {
+        if (widthPx <= 0 || !::adapter.isInitialized) return
+        val ctx = context ?: return
+        val widthDp = io.nekohasekai.sagernet.utils.AdaptiveLayout.pxToDp(ctx, widthPx)
+        val hasMultipleGroups = adapter.groupList.size >= 2
+        val showDual = hasMultipleGroups && io.nekohasekai.sagernet.utils.AdaptiveLayout.shouldUseDualPane(widthDp)
+        isDualPaneGroups = showDual
+
+        groupSidePane?.isVisible = showDual
+        groupSideDivider?.isVisible = showDual
+        groupTabCard?.isGone = showDual || !hasMultipleGroups
+
+        if (showDual) {
+            rebuildSideGroupList()
+        }
+    }
+
+    private fun rebuildSideGroupList() {
+        val list = groupSideList ?: return
+        val ctx = context ?: return
+        if (!::adapter.isInitialized) return
+
+        val hasMultipleGroups = adapter.groupList.size >= 2
+        val rowWidthPx = groupContentRow?.width ?: 0
+        val showDual = hasMultipleGroups &&
+            rowWidthPx > 0 &&
+            io.nekohasekai.sagernet.utils.AdaptiveLayout.shouldUseDualPane(
+                io.nekohasekai.sagernet.utils.AdaptiveLayout.pxToDp(ctx, rowWidthPx)
+            )
+        isDualPaneGroups = showDual
+        groupSidePane?.isVisible = showDual
+        groupSideDivider?.isVisible = showDual
+        groupTabCard?.isGone = showDual || !hasMultipleGroups
+        if (!showDual) return
+
+        val inflater = LayoutInflater.from(ctx)
+        list.removeAllViews()
+        sideGroupRows.clear()
+        adapter.groupList.forEachIndexed { index, group ->
+            val row = inflater.inflate(R.layout.item_side_pane_row, list, false) as TextView
+            row.text = group.displayName()
+            row.setOnClickListener {
+                groupPager.setCurrentItem(index, true)
+                updateSideGroupSelection(index)
+            }
+            sideGroupRows.add(row)
+            list.addView(row)
+        }
+        updateSideGroupSelection(groupPager.currentItem)
+    }
+
+    private fun updateSideGroupSelection(position: Int) {
+        val ctx = context ?: return
+        val activeColor = ctx.getColorAttr(R.attr.colorOnSecondaryContainer)
+        val inactiveColor = ctx.getColorAttr(R.attr.colorOnSurfaceVariant)
+        sideGroupRows.forEachIndexed { index, row ->
+            val selected = index == position
+            row.isSelected = selected
+            row.setTextColor(if (selected) activeColor else inactiveColor)
+            row.setTypeface(row.typeface, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        }
+    }
+
     @SuppressLint("DetachAndAttachSameFragment")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if (savedInstanceState != null) {
+        if (savedInstanceState != null && !isHidden) {
             parentFragmentManager.beginTransaction()
                 .setReorderingAllowed(false)
                 .detach(this)
@@ -182,7 +266,7 @@ class ConfigurationFragment @JvmOverloads constructor(
         super.onViewCreated(view, savedInstanceState)
 
         setupBannerHome()
-         
+
         if (!select) {
             menuController = ConfigurationMenuController(
                 toolbar = toolbar,
@@ -199,6 +283,12 @@ class ConfigurationFragment @JvmOverloads constructor(
 
         groupPager = view.findViewById(R.id.group_pager)
         tabLayout = view.findViewById(R.id.group_tab)
+        groupTabCard = view.findViewById(R.id.group_tab_card)
+        groupSidePane = view.findViewById(R.id.group_side_pane)
+        groupSideList = view.findViewById(R.id.group_side_list)
+        groupSideDivider = view.findViewById(R.id.group_side_divider)
+        groupContentRow = view.findViewById(R.id.group_content_row)
+
         adapter = GroupPagerAdapter()
         ProfileManager.addListener(adapter)
         GroupManager.addListener(adapter)
@@ -214,6 +304,13 @@ class ConfigurationFragment @JvmOverloads constructor(
                 true
             }
         }.attach()
+
+        groupContentRow?.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) {
+                updateGroupPaneMode(right - left)
+            }
+        }
+        groupContentRow?.post { updateGroupPaneMode(groupContentRow?.width ?: 0) }
 
         toolbar.setOnClickListener {
             val fragment = getCurrentGroupFragment()
@@ -1020,7 +1117,9 @@ class ConfigurationFragment @JvmOverloads constructor(
                         if (set) groupPager.setCurrentItem(selectedGroupIndex, false)
                         val hideTab = groupList.size < 2
                         tabLayout.isGone = hideTab
+                        groupTabCard?.isGone = hideTab || isDualPaneGroups
                         toolbar.elevation = if (hideTab) 0F else dp2px(4).toFloat()
+                        rebuildSideGroupList()
                         if (!select) {
                             groupPager.registerOnPageChangeCallback(updateSelectedCallback)
                         }
@@ -1063,9 +1162,11 @@ class ConfigurationFragment @JvmOverloads constructor(
 
                 if (groupList.any { !it.ungrouped }) tabLayout.post {
                     tabLayout.visibility = View.VISIBLE
+                    groupTabCard?.isGone = isDualPaneGroups
                 }
 
                 notifyItemInserted(groupList.size - 1)
+                rebuildSideGroupList()
                 tabLayout.getTabAt(groupList.size - 1)?.select()
             }
         }
@@ -1078,6 +1179,7 @@ class ConfigurationFragment @JvmOverloads constructor(
             tabLayout.post {
                 groupList.removeAt(index)
                 notifyItemRemoved(index)
+                rebuildSideGroupList()
             }
         }
 
@@ -1087,6 +1189,7 @@ class ConfigurationFragment @JvmOverloads constructor(
 
             tabLayout.post {
                 tabLayout.getTabAt(index)?.text = group.displayName()
+                rebuildSideGroupList()
             }
         }
 
@@ -1189,8 +1292,12 @@ class ConfigurationFragment @JvmOverloads constructor(
             if (!::proxyGroup.isInitialized) return
 
             configurationListView = view.findViewById(R.id.configuration_list)
-            layoutManager = FixedLinearLayoutManager(configurationListView)
-            configurationListView.layoutManager = layoutManager
+            val gridManager = io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
+                configurationListView,
+                minItemWidthDp = 256,
+                maxSpan = 3,
+            )
+            layoutManager = gridManager
             adapter = ConfigurationAdapter()
             ProfileManager.addListener(adapter!!)
             GroupManager.addListener(adapter!!)
@@ -1202,7 +1309,8 @@ class ConfigurationFragment @JvmOverloads constructor(
                 undoManager = UndoSnackbarManager(activity as MainActivity, adapter!!)
 
                 ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
-                    ItemTouchHelper.UP or ItemTouchHelper.DOWN, ItemTouchHelper.START
+                    ItemTouchHelper.UP or ItemTouchHelper.DOWN or ItemTouchHelper.START or ItemTouchHelper.END,
+                    ItemTouchHelper.START
                 ) {
                     override fun getSwipeDirs(
                         recyclerView: RecyclerView,
@@ -1214,7 +1322,14 @@ class ConfigurationFragment @JvmOverloads constructor(
                     override fun getDragDirs(
                         recyclerView: RecyclerView,
                         viewHolder: RecyclerView.ViewHolder,
-                    ) = if (isEnabled) super.getDragDirs(recyclerView, viewHolder) else 0
+                    ): Int {
+                        if (!isEnabled) return 0
+                        return if (gridManager.spanCount > 1) {
+                            ItemTouchHelper.UP or ItemTouchHelper.DOWN or ItemTouchHelper.START or ItemTouchHelper.END
+                        } else {
+                            ItemTouchHelper.UP or ItemTouchHelper.DOWN
+                        }
+                    }
 
                     override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
                     }
@@ -1718,6 +1833,7 @@ class ConfigurationFragment @JvmOverloads constructor(
             
             dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
             dialog.behavior.skipCollapsed = true
+            io.nekohasekai.sagernet.utils.AdaptiveLayout.applyBottomSheetMaxWidth(dialog)
 
             val btnStandard = sheetView.findViewById<View>(R.id.btn_share_standard)
             val btnUniversal = sheetView.findViewById<View>(R.id.btn_share_sn)

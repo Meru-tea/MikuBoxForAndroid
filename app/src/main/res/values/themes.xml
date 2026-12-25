@@ -30,7 +30,7 @@
         <item name="topInsetScrimEnabled">false</item>
         <item name="activeIndicatorLabelPadding">4.0dip</item>
     </style>
-    
+
     <style name="ShapeAppearance.M3.Sys.Shape.Corner.Full" parent="">
         <item name="cornerFamily">?shapeCornerFamily</item>
         <item name="cornerSize">50.0%</item>
@@ -65,11 +65,11 @@
         <item name="android:fontFamily">@font/chococookyregular</item>
         <item name="fontFamily">@font/chococookyregular</item>
     </style>
-    <style name="Text.Font.ChocoCooky.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.ChocoCooky.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/chococookyregular</item>
         <item name="fontFamily">@font/chococookyregular</item>
     </style>
-    <style name="Text.Font.ChocoCooky.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.ChocoCooky.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/chococookyregular</item>
         <item name="fontFamily">@font/chococookyregular</item>
     </style>
@@ -109,11 +109,11 @@
         <item name="android:fontFamily">@font/googlesansregular</item>
         <item name="fontFamily">@font/googlesansregular</item>
     </style>
-    <style name="Text.Font.Google.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.Google.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/googlesansregular</item>
         <item name="fontFamily">@font/googlesansregular</item>
     </style>
-    <style name="Text.Font.Google.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.Google.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/googlesansregular</item>
         <item name="fontFamily">@font/googlesansregular</item>
     </style>
@@ -153,11 +153,11 @@
         <item name="android:fontFamily">@font/robotoregular</item>
         <item name="fontFamily">@font/robotoregular</item>
     </style>
-    <style name="Text.Font.Roboto.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.Roboto.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/robotoregular</item>
         <item name="fontFamily">@font/robotoregular</item>
     </style>
-    <style name="Text.Font.Roboto.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.Roboto.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/robotoregular</item>
         <item name="fontFamily">@font/robotoregular</item>
     </style>
@@ -197,11 +197,11 @@
         <item name="android:fontFamily">@font/poppinsregular</item>
         <item name="fontFamily">@font/poppinsregular</item>
     </style>
-    <style name="Text.Font.Poppins.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.Poppins.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/poppinsregular</item>
         <item name="fontFamily">@font/poppinsregular</item>
     </style>
-    <style name="Text.Font.Poppins.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.Poppins.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/poppinsregular</item>
         <item name="fontFamily">@font/poppinsregular</item>
     </style>
@@ -241,11 +241,11 @@
         <item name="android:fontFamily">@font/simpleday</item>
         <item name="fontFamily">@font/simpleday</item>
     </style>
-    <style name="Text.Font.SimpleDay.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.SimpleDay.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/simpleday</item>
         <item name="fontFamily">@font/simpleday</item>
     </style>
-    <style name="Text.Font.SimpleDay.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.SimpleDay.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/simpleday</item>
         <item name="fontFamily">@font/simpleday</item>
     </style>
@@ -285,11 +285,11 @@
         <item name="android:fontFamily">@font/fucek</item>
         <item name="fontFamily">@font/fucek</item>
     </style>
-    <style name="Text.Font.Fucek.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.Fucek.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/fucek</item>
         <item name="fontFamily">@font/fucek</item>
     </style>
-    <style name="Text.Font.Fucek.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.Fucek.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/fucek</item>
         <item name="fontFamily">@font/fucek</item>
     </style>
@@ -329,11 +329,11 @@
         <item name="android:fontFamily">@font/sfprodisplay</item>
         <item name="fontFamily">@font/sfprodisplay</item>
     </style>
-    <style name="Text.Font.SFProDisplay.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.SFProDisplay.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/sfprodisplay</item>
         <item name="fontFamily">@font/sfprodisplay</item>
     </style>
-    <style name="Text.Font.SFProDisplay.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.SFProDisplay.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/sfprodisplay</item>
         <item name="fontFamily">@font/sfprodisplay</item>
     </style>
@@ -373,11 +373,11 @@
         <item name="android:fontFamily">@font/dancingscript</item>
         <item name="fontFamily">@font/dancingscript</item>
     </style>
-    <style name="Text.Font.DancingScript.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.DancingScript.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/dancingscript</item>
         <item name="fontFamily">@font/dancingscript</item>
     </style>
-    <style name="Text.Font.DancingScript.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.DancingScript.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/dancingscript</item>
         <item name="fontFamily">@font/dancingscript</item>
     </style>
@@ -417,11 +417,11 @@
         <item name="android:fontFamily">@font/cream</item>
         <item name="fontFamily">@font/cream</item>
     </style>
-    <style name="Text.Font.Cream.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.Cream.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/cream</item>
         <item name="fontFamily">@font/cream</item>
     </style>
-    <style name="Text.Font.Cream.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.Cream.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/cream</item>
         <item name="fontFamily">@font/cream</item>
     </style>
@@ -461,11 +461,11 @@
         <item name="android:fontFamily">@font/oneui</item>
         <item name="fontFamily">@font/oneui</item>
     </style>
-    <style name="Text.Font.OneUI.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.OneUI.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/oneui</item>
         <item name="fontFamily">@font/oneui</item>
     </style>
-    <style name="Text.Font.OneUI.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.OneUI.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/oneui</item>
         <item name="fontFamily">@font/oneui</item>
     </style>
@@ -505,11 +505,11 @@
         <item name="android:fontFamily">@font/incosolata</item>
         <item name="fontFamily">@font/incosolata</item>
     </style>
-    <style name="Text.Font.Inconsolata.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.Inconsolata.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/incosolata</item>
         <item name="fontFamily">@font/incosolata</item>
     </style>
-    <style name="Text.Font.Inconsolata.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.Inconsolata.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/incosolata</item>
         <item name="fontFamily">@font/incosolata</item>
     </style>
@@ -549,11 +549,11 @@
         <item name="android:fontFamily">@font/emilyscandy</item>
         <item name="fontFamily">@font/emilyscandy</item>
     </style>
-    <style name="Text.Font.EmilysCandy.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.EmilysCandy.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/emilyscandy</item>
         <item name="fontFamily">@font/emilyscandy</item>
     </style>
-    <style name="Text.Font.EmilysCandy.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.EmilysCandy.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/emilyscandy</item>
         <item name="fontFamily">@font/emilyscandy</item>
     </style>
@@ -593,11 +593,11 @@
         <item name="android:fontFamily">@font/summerdream</item>
         <item name="fontFamily">@font/summerdream</item>
     </style>
-    <style name="Text.Font.SummerDream.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.SummerDream.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/summerdream</item>
         <item name="fontFamily">@font/summerdream</item>
     </style>
-    <style name="Text.Font.SummerDream.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.SummerDream.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/summerdream</item>
         <item name="fontFamily">@font/summerdream</item>
     </style>
@@ -637,11 +637,11 @@
         <item name="android:fontFamily">@font/rine</item>
         <item name="fontFamily">@font/rine</item>
     </style>
-    <style name="Text.Font.Rine.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.Rine.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:fontFamily">@font/rine</item>
         <item name="fontFamily">@font/rine</item>
     </style>
-    <style name="Text.Font.Rine.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.Rine.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:fontFamily">@font/rine</item>
         <item name="fontFamily">@font/rine</item>
     </style>
@@ -678,10 +678,10 @@
     <style name="Text.Font.BoldText" parent="TextAppearance.M3.Sys.Typescale.TitleMedium">
         <item name="android:textStyle">bold</item>
     </style>
-    <style name="Text.Font.BoldText.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <style name="Text.Font.BoldText.Dialog.Body" parent="MaterialAlertDialog.Material3.Body.Text">
         <item name="android:textStyle">bold</item>
     </style>
-    <style name="Text.Font.BoldText.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <style name="Text.Font.BoldText.Dialog.Title" parent="MaterialAlertDialog.Material3.Title.Text">
         <item name="android:textStyle">bold</item>
     </style>
     <style name="Theme.SagerNet.CollapsingToolbarTitle.Collapsed.Font.BoldText" parent="@style/TextAppearance.AppCompat.Widget.ActionBar.Title">
@@ -695,7 +695,7 @@
         <item name="android:letterSpacing">-0.021954114</item>
     </style>
 	
-	<style name="Theme.SagerNet.BottomSheetDialog" parent="@style/ThemeOverlay.MaterialComponents.BottomSheetDialog">
+	<style name="Theme.SagerNet.BottomSheetDialog" parent="@style/ThemeOverlay.Material3.BottomSheetDialog">
         <item name="android:colorBackground">@drawable/uwu_background_bottom_sheet</item>
         <item name="android:backgroundDimAmount">0.5</item>
         <item name="android:windowIsFloating">false</item>
@@ -709,11 +709,12 @@
         <item name="paddingRightSystemWindowInsets">false</item>
     </style>
   
-    <style name="Theme.SagerNet.BottomSheetStyle" parent="@style/Widget.Design.BottomSheet.Modal">
+    <style name="Theme.SagerNet.BottomSheetStyle" parent="@style/Widget.Material3.BottomSheet.Modal">
         <item name="backgroundTint">?attr/colorBg</item>
+        <item name="android:maxWidth">@dimen/adaptive_bottom_sheet_max_width</item>
     </style>
 
-  <style name="Theme.SagerNet.True.Black" parent="@style/ThemeOverlay.MaterialComponents">
+  <style name="Theme.SagerNet.True.Black" parent="@style/ThemeOverlay.Material3">
         <item name="android:colorBackground">#ff000000</item>
         <item name="colorBg">#ff000000</item>
         <item name="colorCard">#ff131313</item>
@@ -724,7 +725,7 @@
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet.True.Black</item>
     </style>
   
-    <style name="ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet.True.Black" parent="@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+    <style name="ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet.True.Black" parent="@style/ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="backgroundTint">#ff212121</item>
         <item name="colorSurface">#ff212121</item>
         <item name="android:backgroundTint">#ff212121</item>
@@ -739,7 +740,7 @@
         <item name="dialogCornerRadius">28.0dip</item>
     </style>
   
-    <style name="Theme.SagerNet" parent="@style/Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.SagerNet" parent="@style/Theme.Material3.DayNight.NoActionBar">
         <item name="android:colorBackground">@color/magenta_background</item>
         <item name="android:windowBackground">?colorBg</item>
         <item name="android:homeAsUpIndicator">@drawable/baseline_arrow_back_24</item>
@@ -750,7 +751,7 @@
         <item name="accentOrTextPrimary">?colorPrimary</item>
         <item name="accentOrTextSecondary">?colorAccent</item>
         <item name="actionBarPopupTheme">@style/AppTheme.PopupOverlay</item>
-        <item name="actionBarStyle">@style/Widget.MaterialComponents.ActionBar.Solid</item>
+        <item name="actionBarStyle">@style/Widget.Material3.ActionBar.Solid</item>
         <item name="actionBarTheme">@style/AppTheme.AppBarOverlay</item>
         <item name="actionModeCloseDrawable">@drawable/ic_navigation_close</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet</item>
@@ -786,7 +787,7 @@
         <item name="colorTertiaryContainer">@color/magenta_tertiaryContainer</item>
         <item name="elevation">0.0dip</item>
         <item name="fabColorBackground">?colorPrimary</item>
-        <item name="itemShapeAppearance">@style/ShapeAppearance.MaterialComponents.MediumComponent</item>
+        <item name="itemShapeAppearance">@style/ShapeAppearance.Material3.MediumComponent</item>
         <item name="bottomSheetDialogTheme">@style/Theme.SagerNet.BottomSheetDialog</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet</item>
         <item name="popupMenuBackground">@drawable/uwu_bg_popup</item>
@@ -845,14 +846,14 @@
         <item name="android:letterSpacing">-0.021954114</item>
     </style>
 
-    <style name="Theme.SagerNet.Dialog" parent="@style/Theme.MaterialComponents.DayNight.Dialog.Alert">
+    <style name="Theme.SagerNet.Dialog" parent="@style/Theme.Material3.DayNight.Dialog.Alert">
         <item name="android:colorBackground">@color/magenta_background</item>
         <item name="android:statusBarColor">?colorPrimary</item>
         <item name="android:navigationBarColor">?colorPrimary</item>
         <item name="accentOrTextPrimary">?colorAccent</item>
         <item name="accentOrTextSecondary">?colorAccent</item>
         <item name="actionBarPopupTheme">@style/AppTheme.PopupOverlay</item>
-        <item name="actionBarStyle">@style/Widget.MaterialComponents.ActionBar.Solid</item>
+        <item name="actionBarStyle">@style/Widget.Material3.ActionBar.Solid</item>
         <item name="actionBarTheme">@style/ThemeOverlay.AppCompat.Dark.ActionBar</item>
         <item name="actionModeCloseDrawable">@drawable/ic_navigation_close</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet</item>
@@ -888,7 +889,7 @@
         <item name="colorTertiaryContainer">@color/magenta_tertiaryContainer</item>
         <item name="elevation">0.0dip</item>
         <item name="fabColorBackground">?colorPrimary</item>
-        <item name="itemShapeAppearance">@style/ShapeAppearance.MaterialComponents.MediumComponent</item>
+        <item name="itemShapeAppearance">@style/ShapeAppearance.Material3.MediumComponent</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet</item>
         <item name="popupMenuBackground">@drawable/uwu_bg_popup</item>
         <item name="primaryOrTextPrimary">?colorPrimary</item>
@@ -929,7 +930,7 @@
     </style>
 
 
-    <style name="ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet" parent="@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+    <style name="ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet" parent="@style/ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
         <item name="colorSurface">?attr/colorSurfaceContainerHigh</item>
         <item name="android:backgroundTint">?attr/colorSurfaceContainerHigh</item>
@@ -973,7 +974,7 @@
         <item name="android:textAllCaps">false</item>
     </style>
 
-    <style name="Widget.MaterialComponents.Chip.Choice.SagerNet">
+    <style name="Widget.MaterialComponents.Chip.Choice.SagerNet" parent="@style/Widget.Material3.Chip.Filter">
         <item name="textStartPadding">30dp</item>
         <item name="textEndPadding">30dp</item>
         <item name="chipBackgroundColor">@color/chip_background</item>
@@ -982,7 +983,7 @@
         <item name="rippleColor">@color/chip_ripple_color</item>
     </style>
 
-    <style name="Theme.Start" parent="Theme.MaterialComponents.DayNight">
+    <style name="Theme.Start" parent="Theme.Material3.DayNight">
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="colorPrimary">@android:color/transparent</item>
         <item name="colorPrimaryDark">@android:color/transparent</item>
@@ -2957,7 +2958,7 @@
         <item name="colorControlNormal">@android:color/white</item>
     </style>
     
-    <style name="AppTheme.PopupOverlay" parent="@style/ThemeOverlay.MaterialComponents.Light">
+    <style name="AppTheme.PopupOverlay" parent="@style/ThemeOverlay.Material3.Light">
         <item name="android:backgroundTint">?colorSurfaceContainerHigh</item>
     </style>
     
@@ -2977,7 +2978,7 @@
         <item name="iconSpaceReserved">false</item>
     </style>
     
-    <style name="AppTheme.TextInputLayout" parent="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+    <style name="AppTheme.TextInputLayout" parent="@style/Widget.Material3.TextInputLayout.OutlinedBox">
         <item name="boxBackgroundColor">@android:color/transparent</item>
         <item name="boxBackgroundMode">outline</item>
         <item name="boxCollapsedPaddingTop">0.0dip</item>
@@ -2989,7 +2990,7 @@
         <item name="boxStrokeWidthFocused">1.5dip</item>
     </style>
     
-    <style name="AppTheme.PopupMenu" parent="@style/Widget.MaterialComponents.PopupMenu">
+    <style name="AppTheme.PopupMenu" parent="@style/Widget.Material3.PopupMenu">
         <item name="android:popupBackground">@drawable/uwu_bg_popup</item>
         <item name="android:popupElevation">4.0dip</item>
     </style>

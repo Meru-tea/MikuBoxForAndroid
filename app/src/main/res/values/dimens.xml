@@ -12,4 +12,14 @@
 
     <dimen name="mal_card_elevation">0dp</dimen>
     <dimen name="mal_stroke_width">0dp</dimen>
+
+    <dimen name="adaptive_nav_rail_width">80dp</dimen>
+    <dimen name="adaptive_nav_drawer_width">268dp</dimen>
+    <dimen name="adaptive_bottom_sheet_max_width">600dp</dimen>
+    <dimen name="adaptive_readable_form_max_width">760dp</dimen>
+    <dimen name="adaptive_stats_bar_max_width">640dp</dimen>
+    <dimen name="adaptive_banner_home_height">170dp</dimen>
+    <dimen name="adaptive_banner_home_image_width">120dp</dimen>
+    <dimen name="adaptive_nav_banner_height">180dp</dimen>
+    <dimen name="adaptive_collapse_toolbar_height">200dp</dimen>
 </resources>

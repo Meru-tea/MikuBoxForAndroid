@@ -78,6 +78,10 @@ class DiversionRuleEditActivity : ThemedActivity() {
         super.onCreate(savedInstanceState)
         binding = LayoutDiversionRuleEditBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        (0 until binding.root.childCount)
+            .map { binding.root.getChildAt(it) }
+            .firstOrNull { it is androidx.core.widget.NestedScrollView }
+            ?.let { io.nekohasekai.sagernet.utils.AdaptiveLayout.applyReadableHorizontalPadding(it, maxWidthDp = 760) }
 
         val ruleId = intent.getLongExtra(EXTRA_RULE_ID, 0L)
         isNew = ruleId <= 0L

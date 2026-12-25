@@ -45,7 +45,7 @@
                             android:layout_width="fill_parent"
                             android:layout_height="wrap_content"
                             android:hint="@string/hf_hint"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <EditText
                                 android:id="@+id/edtHost"
                                 android:layout_width="fill_parent"
@@ -60,7 +60,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="16.0dip"
                             android:hint="@string/hf_source"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
                             <AutoCompleteTextView
                                 android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleMedium"
                                 android:id="@+id/autoCompleteSource"

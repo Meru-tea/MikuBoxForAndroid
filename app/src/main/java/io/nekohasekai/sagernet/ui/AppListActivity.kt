@@ -218,7 +218,11 @@ class AppListActivity : ThemedActivity(),
         binding.collapsingToolbar.title = getString(R.string.select_apps)
 
         initProxiedUids()
-        binding.list.layoutManager = LinearLayoutManager(this, RecyclerView.VERTICAL, false)
+        io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
+            binding.list,
+            minItemWidthDp = 260,
+            maxSpan = 3,
+        )
         binding.list.itemAnimator = DefaultItemAnimator()
         binding.list.adapter = appsAdapter
 

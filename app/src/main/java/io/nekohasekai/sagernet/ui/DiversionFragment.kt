@@ -496,7 +496,11 @@ class DiversionRulesTabFragment : Fragment() {
         }
 
         adapter = RulesAdapter()
-        binding.diversionRuleList.layoutManager = LinearLayoutManager(requireContext())
+        io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
+            binding.diversionRuleList,
+            minItemWidthDp = 280,
+            maxSpan = 3,
+        )
         binding.diversionRuleList.adapter = adapter
         parentDiversion?.attachStatsBarScrollBehavior(binding.diversionRuleList)
 
@@ -824,7 +828,11 @@ class DiversionProvidersTabFragment : Fragment() {
         }
 
         adapter = ProvidersAdapter()
-        binding.providersRecycler.layoutManager = LinearLayoutManager(requireContext())
+        io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
+            binding.providersRecycler,
+            minItemWidthDp = 280,
+            maxSpan = 3,
+        )
         binding.providersRecycler.adapter = adapter
         parentDiversion?.attachStatsBarScrollBehavior(binding.providersRecycler)
 

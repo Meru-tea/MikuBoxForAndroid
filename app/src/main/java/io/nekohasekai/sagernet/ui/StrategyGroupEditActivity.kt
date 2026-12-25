@@ -47,6 +47,10 @@ class StrategyGroupEditActivity : ThemedActivity() {
         super.onCreate(savedInstanceState)
         binding = LayoutStrategyGroupEditBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        (0 until binding.root.childCount)
+            .map { binding.root.getChildAt(it) }
+            .firstOrNull { it is androidx.core.widget.NestedScrollView }
+            ?.let { io.nekohasekai.sagernet.utils.AdaptiveLayout.applyReadableHorizontalPadding(it, maxWidthDp = 760) }
 
         val strategyId = intent.getLongExtra(EXTRA_STRATEGY_ID, 0L)
         isNew = strategyId <= 0L

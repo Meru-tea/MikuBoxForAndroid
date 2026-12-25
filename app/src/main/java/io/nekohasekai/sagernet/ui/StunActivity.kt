@@ -19,6 +19,7 @@ class StunActivity : ThemedActivity() {
 
         binding = LayoutStunBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        io.nekohasekai.sagernet.utils.AdaptiveLayout.applyReadableHorizontalPadding(binding.mainLayout, maxWidthDp = 800)
         setSupportActionBar(findViewById(R.id.toolbar))
         supportActionBar?.apply {
             setTitle(R.string.stun_test)

@@ -10,6 +10,7 @@ import io.nekohasekai.sagernet.R
 
 interface NavigationHost {
     fun showNavigationSheet()
+    fun isPersistentNavigationVisible(): Boolean = false
 }
 
 open class ToolbarFragment : Fragment {
@@ -20,18 +21,31 @@ open class ToolbarFragment : Fragment {
     lateinit var toolbar: Toolbar
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)  
+        super.onViewCreated(view, savedInstanceState)
         toolbar = view.findViewById(R.id.toolbar)
-        
-        toolbar.setNavigationIcon(R.drawable.ic_navigation_menu)
-        
+        syncNavigationIcon()
+
         toolbar.setNavigationOnClickListener {
             val act = activity
             if (act is NavigationHost) {
-                act.showNavigationSheet()
+                if (!act.isPersistentNavigationVisible()) {
+                    act.showNavigationSheet()
+                }
             } else {
                 act?.onBackPressed()
             }
+        }
+    }
+
+    protected fun isToolbarInitialized(): Boolean = ::toolbar.isInitialized
+
+    open fun syncNavigationIcon() {
+        if (!isToolbarInitialized()) return
+        val act = activity
+        if (act is NavigationHost && act.isPersistentNavigationVisible()) {
+            toolbar.navigationIcon = null
+        } else {
+            toolbar.setNavigationIcon(R.drawable.ic_navigation_menu)
         }
     }
 

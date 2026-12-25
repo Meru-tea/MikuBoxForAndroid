@@ -80,8 +80,11 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
         )
 
         groupListView = view.findViewById(R.id.group_list)
-        layoutManager = FixedLinearLayoutManager(groupListView)
-        groupListView.layoutManager = layoutManager
+        layoutManager = io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
+            groupListView,
+            minItemWidthDp = 280,
+            maxSpan = 3,
+        )
         groupAdapter = GroupAdapter()
         GroupManager.addListener(groupAdapter)
         groupListView.adapter = groupAdapter
@@ -455,6 +458,7 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
             
             dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
             dialog.behavior.skipCollapsed = true
+            io.nekohasekai.sagernet.utils.AdaptiveLayout.applyBottomSheetMaxWidth(dialog)
 
             val btnClear = sheetView.findViewById<View>(R.id.btn_clear)
             val btnSub = sheetView.findViewById<View>(R.id.btn_share_sub) // Used for Group Share

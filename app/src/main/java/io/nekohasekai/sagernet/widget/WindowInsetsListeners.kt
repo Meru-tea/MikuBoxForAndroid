@@ -10,3 +10,4 @@ object ListListener : OnApplyWindowInsetsListener {
         view.updatePadding(bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom)
     }
 }
+

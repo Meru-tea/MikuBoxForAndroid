@@ -60,13 +60,18 @@ class ChainSettingsActivity : ProfileSettingsActivity<ChainBean>(R.layout.uwu_co
         super.onCreate(savedInstanceState)
         
         configurationList = findViewById(R.id.configuration_list)
-        layoutManager = FixedLinearLayoutManager(configurationList)
-        configurationList.layoutManager = layoutManager
+        val gridManager = io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
+            configurationList,
+            minItemWidthDp = 280,
+            maxSpan = 2,
+        )
+        layoutManager = gridManager
         configurationAdapter = ProxiesAdapter()
         configurationList.adapter = configurationAdapter
 
         ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
-            ItemTouchHelper.UP or ItemTouchHelper.DOWN, ItemTouchHelper.START
+            ItemTouchHelper.UP or ItemTouchHelper.DOWN or ItemTouchHelper.START or ItemTouchHelper.END,
+            ItemTouchHelper.START
         ) {
             override fun getSwipeDirs(
                 recyclerView: RecyclerView,

@@ -48,9 +48,17 @@ class AboutFragment : ToolbarFragment(R.layout.layout_about) {
         ViewCompat.setOnApplyWindowInsetsListener(view, ListListener)
         collapsingToolbar.title = getString(R.string.menu_about)
 
-        parentFragmentManager.beginTransaction()
-            .replace(R.id.about_fragment_holder, AboutContent())
-            .commitAllowingStateLoss()
+        if (childFragmentManager.findFragmentById(R.id.about_fragment_holder) == null) {
+            childFragmentManager.beginTransaction()
+                .replace(R.id.about_fragment_holder, AboutContent())
+                .commitAllowingStateLoss()
+        }
+        if (nestedScrollView != null) {
+            io.nekohasekai.sagernet.utils.AdaptiveLayout.applyReadableHorizontalPadding(
+                nestedScrollView,
+                maxWidthDp = 800,
+            )
+        }
 
         if (bottomAppBar != null && nestedScrollView != null) {
             fun updateBottomBarVisibility() {
