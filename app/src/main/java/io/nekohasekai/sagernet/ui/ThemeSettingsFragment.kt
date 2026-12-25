@@ -11,7 +11,9 @@ import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.widget.ListListener
 import io.nekohasekai.sagernet.widget.StatsBar
 
-class ThemeSettingsFragment : ToolbarFragment(R.layout.uwu_collapse_layout) {
+class ThemeSettingsFragment : ToolbarFragment(R.layout.layout_settings_dual_pane) {
+
+    private var dualPaneController: DualPaneSettingsController? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -22,14 +24,19 @@ class ThemeSettingsFragment : ToolbarFragment(R.layout.uwu_collapse_layout) {
             view.findViewById<CollapsingToolbarLayout>(R.id.collapsing_toolbar)
         collapsingToolbar.title = getString(R.string.uwu_miku_ui)
 
-        val fragment = ThemeSettingsPreferenceFragment()
-        parentFragmentManager.beginTransaction()
-            .replace(R.id.settings, fragment)
-            .commitAllowingStateLoss()
+        val existing = childFragmentManager.findFragmentById(R.id.settings) as? ThemeSettingsPreferenceFragment
+        val fragment = existing ?: ThemeSettingsPreferenceFragment().also {
+            childFragmentManager.beginTransaction()
+                .replace(R.id.settings, it)
+                .commitAllowingStateLoss()
+        }
 
         view.post {
             val prefFragment = childFragmentManager.findFragmentById(R.id.settings)
-                    as? ThemeSettingsPreferenceFragment ?: fragment
+                as? ThemeSettingsPreferenceFragment ?: fragment
+            dualPaneController = DualPaneSettingsController(view, prefFragment).also {
+                it.attach()
+            }
 
             val prefRecycler = prefFragment.listView
             val bottomAppBar = requireActivity().findViewById<StatsBar>(R.id.stats)

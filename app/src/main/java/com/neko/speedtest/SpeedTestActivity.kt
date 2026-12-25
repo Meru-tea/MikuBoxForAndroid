@@ -52,6 +52,16 @@ class SpeedTestActivity : ThemedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.uwu_speedtest)
+        findViewById<android.view.View>(android.R.id.content)?.let { content ->
+            val root = (content as? android.view.ViewGroup)?.getChildAt(0) as? android.view.ViewGroup
+            val inner = root?.getChildAt(0) as? android.view.ViewGroup
+            val scroll = (0 until (inner?.childCount ?: 0))
+                .map { inner!!.getChildAt(it) }
+                .firstOrNull { it is androidx.core.widget.NestedScrollView }
+            if (scroll != null) {
+                io.nekohasekai.sagernet.utils.AdaptiveLayout.applyReadableHorizontalPadding(scroll, maxWidthDp = 800)
+            }
+        }
         
         setSupportActionBar(findViewById(R.id.toolbar))
         supportActionBar?.apply {

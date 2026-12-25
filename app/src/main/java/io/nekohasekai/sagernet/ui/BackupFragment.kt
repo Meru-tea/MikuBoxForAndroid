@@ -63,6 +63,7 @@ class BackupFragment : NamedFragment(R.layout.layout_backup) {
         super.onViewCreated(view, savedInstanceState)
 
         val binding = LayoutBackupBinding.bind(view)
+        io.nekohasekai.sagernet.utils.AdaptiveLayout.applyReadableHorizontalPadding(view, maxWidthDp = 680)
 
         binding.resetSettings.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.confirm)

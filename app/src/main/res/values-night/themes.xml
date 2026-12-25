@@ -4,11 +4,11 @@
         <item name="colorControlNormal">@android:color/black</item>
     </style>
     
-    <style name="AppTheme.PopupOverlay" parent="@style/ThemeOverlay.MaterialComponents.Dark">
+    <style name="AppTheme.PopupOverlay" parent="@style/ThemeOverlay.Material3.Dark">
         <item name="android:backgroundTint">?colorSurfaceContainerHigh</item>
     </style>
     
-    <style name="Theme.SagerNet" parent="@style/Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.SagerNet" parent="@style/Theme.Material3.DayNight.NoActionBar">
         <item name="android:colorBackground">@color/magenta_background</item>
         <item name="android:windowBackground">?colorBg</item>
         <item name="android:homeAsUpIndicator">@drawable/baseline_arrow_back_24</item>
@@ -19,7 +19,7 @@
         <item name="accentOrTextPrimary">?colorPrimary</item>
         <item name="accentOrTextSecondary">?colorAccent</item>
         <item name="actionBarPopupTheme">@style/AppTheme.PopupOverlay</item>
-        <item name="actionBarStyle">@style/Widget.MaterialComponents.ActionBar.Solid</item>
+        <item name="actionBarStyle">@style/Widget.Material3.ActionBar.Solid</item>
         <item name="actionBarTheme">@style/AppTheme.AppBarOverlay</item>
         <item name="actionModeCloseDrawable">@drawable/ic_navigation_close</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet</item>
@@ -55,7 +55,7 @@
         <item name="colorTertiaryContainer">@color/magenta_tertiaryContainer</item>
         <item name="elevation">0.0dip</item>
         <item name="fabColorBackground">?colorPrimary</item>
-        <item name="itemShapeAppearance">@style/ShapeAppearance.MaterialComponents.MediumComponent</item>
+        <item name="itemShapeAppearance">@style/ShapeAppearance.Material3.MediumComponent</item>
         <item name="bottomSheetDialogTheme">@style/Theme.SagerNet.BottomSheetDialog</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet</item>
         <item name="popupMenuBackground">@drawable/uwu_bg_popup</item>
@@ -98,14 +98,14 @@
 		<item name="collapsingToolbarLayoutStyle">@style/Theme.SagerNet.CollapsingToolbar</item>
     </style>
     
-    <style name="Theme.SagerNet.Dialog" parent="@style/Theme.MaterialComponents.DayNight.Dialog.Alert">
+    <style name="Theme.SagerNet.Dialog" parent="@style/Theme.Material3.DayNight.Dialog.Alert">
         <item name="android:colorBackground">@color/magenta_background</item>
         <item name="android:statusBarColor">?colorPrimary</item>
         <item name="android:navigationBarColor">?colorPrimary</item>
         <item name="accentOrTextPrimary">?colorAccent</item>
         <item name="accentOrTextSecondary">?colorAccent</item>
         <item name="actionBarPopupTheme">@style/AppTheme.PopupOverlay</item>
-        <item name="actionBarStyle">@style/Widget.MaterialComponents.ActionBar.Solid</item>
+        <item name="actionBarStyle">@style/Widget.Material3.ActionBar.Solid</item>
         <item name="actionBarTheme">@style/AppTheme.AppBarOverlay</item>
         <item name="actionModeCloseDrawable">@drawable/ic_navigation_close</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet</item>
@@ -141,7 +141,7 @@
         <item name="colorTertiaryContainer">@color/magenta_tertiaryContainer</item>
         <item name="elevation">0.0dip</item>
         <item name="fabColorBackground">?colorPrimary</item>
-        <item name="itemShapeAppearance">@style/ShapeAppearance.MaterialComponents.MediumComponent</item>
+        <item name="itemShapeAppearance">@style/ShapeAppearance.Material3.MediumComponent</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.MaterialComponents.MaterialAlertDialog.SagerNet</item>
         <item name="popupMenuBackground">@drawable/uwu_bg_popup</item>
         <item name="primaryOrTextPrimary">?colorPrimary</item>

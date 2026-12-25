@@ -11,21 +11,34 @@ import android.os.Build
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
+import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.TextPaint
 import android.text.style.TypefaceSpan
+import android.view.Gravity
 import android.view.MenuItem
 import android.os.RemoteException
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.TextView
 import androidx.activity.addCallback
 import androidx.annotation.IdRes
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
+import androidx.core.widget.ImageViewCompat
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceDataStore
 import com.airbnb.lottie.LottieAnimationView
 import com.bumptech.glide.Glide
@@ -34,6 +47,7 @@ import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy
 import com.bumptech.glide.load.DecodeFormat
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.request.target.Target
+import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.bottomappbar.BottomAppBar.FAB_ALIGNMENT_MODE_CENTER
 import com.google.android.material.bottomappbar.BottomAppBar.FAB_ALIGNMENT_MODE_END
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -66,6 +80,7 @@ import io.nekohasekai.sagernet.fmt.PluginEntry
 import io.nekohasekai.sagernet.group.GroupInterfaceAdapter
 import io.nekohasekai.sagernet.group.GroupUpdater
 import io.nekohasekai.sagernet.ktx.*
+import io.nekohasekai.sagernet.utils.AdaptiveLayout
 import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.utils.showBlur
 import io.nekohasekai.sagernet.widget.FabStyle
@@ -75,12 +90,18 @@ import io.nekohasekai.sagernet.ui.toolbar.NavMenuController
 class MainActivity : ThemedActivity(),
     SagerConnection.Callback,
     OnPreferenceDataStoreChangeListener,
-    NavigationHost { 
+    NavigationHost {
+
+    override val handleDefaultWindowInsets = false
 
     lateinit var binding: LayoutMainBinding
     private lateinit var navMenuController: NavMenuController
 
     private val TAG_SHEET_DEFAULT = "DEFAULT_BANNER_SHEET"
+    private val KEY_CURRENT_NAV_ID = "current_nav_id"
+    private var currentNavId: Int = R.id.nav_configuration
+    private var currentWidthClass = AdaptiveLayout.WindowWidthClass.COMPACT
+    private val railItemViews = linkedMapOf<Int, View>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -117,13 +138,16 @@ class MainActivity : ThemedActivity(),
         binding.fab.initProgress(binding.fabProgress)
 
         if (savedInstanceState == null) {
-            displayFragmentWithId(R.id.nav_configuration)
+            currentNavId = R.id.nav_configuration
+            displayFragmentWithId(currentNavId)
+        } else {
+            currentNavId = savedInstanceState.getInt(KEY_CURRENT_NAV_ID, R.id.nav_configuration)
         }
-        
+
         onBackPressedDispatcher.addCallback {
             if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
                 binding.drawerLayout.closeDrawer(GravityCompat.START)
-            } else if (supportFragmentManager.findFragmentById(R.id.fragment_holder) is ConfigurationFragment) {
+            } else if (getActiveMainFragment() is ConfigurationFragment) {
                 moveTaskToBack(true)
             } else {
                 displayFragmentWithId(R.id.nav_configuration, reverseAnim = true)
@@ -138,16 +162,20 @@ class MainActivity : ThemedActivity(),
             displayFragmentWithId(R.id.nav_diversion)
             true
         }
-        
+
         binding.stats.setNavigationOnClickListener {
             navMenuController.showMenu()
         }
 
         setContentView(binding.root)
-        
+
         setupNavigationView()
-        
-        updateDrawerLockMode()
+        setupPermanentDrawer()
+        setupNavigationRail()
+        setupMainWindowInsets()
+        setupStatsBarLayoutListener()
+        applyAdaptiveShell(resources.configuration)
+        updateCheckedNavItems(currentNavId)
 
         val lottieView: LottieAnimationView = binding.lottieWelcome
 
@@ -162,9 +190,9 @@ class MainActivity : ThemedActivity(),
                     lottieView.animate()
                         .alpha(0f)
                         .setDuration(900)
-                        .withEndAction { 
+                        .withEndAction {
                             lottieView.visibility = View.GONE
-                            lottieView.alpha = 1f 
+                            lottieView.alpha = 1f
                         }
                         .start()
                 }
@@ -205,10 +233,138 @@ class MainActivity : ThemedActivity(),
                 .showBlur()
         }
     }
-    
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_CURRENT_NAV_ID, currentNavId)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::binding.isInitialized) {
+            applyAdaptiveShell(newConfig)
+        }
+    }
+
+    override fun isPersistentNavigationVisible(): Boolean =
+        currentWidthClass != AdaptiveLayout.WindowWidthClass.COMPACT
+
+    private fun applyAdaptiveShell(config: Configuration) {
+        val newClass = AdaptiveLayout.windowWidthClass(config)
+        currentWidthClass = newClass
+
+        val showRail = newClass == AdaptiveLayout.WindowWidthClass.MEDIUM
+        val showPermanentDrawer = newClass == AdaptiveLayout.WindowWidthClass.EXPANDED
+        val isLarge = showRail || showPermanentDrawer
+
+        binding.navRailContainer.isVisible = showRail
+        binding.permanentDrawerContainer.isVisible = showPermanentDrawer
+        binding.navDivider.isVisible = isLarge
+
+        if (isLarge && binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
+            binding.drawerLayout.closeDrawer(GravityCompat.START)
+        }
+        updateDrawerLockMode()
+        updateStatsBarAppearance(isLarge)
+        updateCheckedNavItems(currentNavId)
+
+        supportFragmentManager.fragments.forEach { fragment ->
+            if (fragment is ToolbarFragment) {
+                fragment.syncNavigationIcon()
+            }
+        }
+        ViewCompat.requestApplyInsets(binding.drawerLayout)
+    }
+
+    private fun setupStatsBarLayoutListener() {
+        binding.coordinator.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) {
+                updateStatsBarAppearance(isPersistentNavigationVisible())
+            }
+        }
+    }
+
+    private fun updateStatsBarAppearance(isLarge: Boolean) {
+        val radius = dp2px(28).toFloat()
+        (binding.stats.background as? MaterialShapeDrawable)?.let { barBackground ->
+            val builder = barBackground.shapeAppearanceModel.toBuilder()
+                .setTopLeftCorner(CornerFamily.ROUNDED, radius)
+                .setTopRightCorner(CornerFamily.ROUNDED, radius)
+            if (isLarge) {
+                builder
+                    .setBottomLeftCorner(CornerFamily.ROUNDED, radius)
+                    .setBottomRightCorner(CornerFamily.ROUNDED, radius)
+            } else {
+                builder
+                    .setBottomLeftCorner(CornerFamily.ROUNDED, 0f)
+                    .setBottomRightCorner(CornerFamily.ROUNDED, 0f)
+            }
+            barBackground.shapeAppearanceModel = builder.build()
+            barBackground.elevation = 0f
+        }
+
+        val lp = binding.stats.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams ?: return
+        if (isLarge) {
+            val containerWidth = binding.coordinator.width.takeIf { it > 0 }
+                ?: dp2px(AdaptiveLayout.contentWidthDp(this))
+            val sideMargin = dp2px(16)
+            val targetWidth = (containerWidth - sideMargin * 2)
+                .coerceAtMost(dp2px(AdaptiveLayout.STATS_BAR_MAX_WIDTH_DP))
+                .coerceAtLeast(0)
+            lp.width = targetWidth
+            lp.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            lp.leftMargin = sideMargin
+            lp.rightMargin = sideMargin
+            lp.bottomMargin = dp2px(12)
+        } else {
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+            lp.gravity = Gravity.BOTTOM
+            lp.leftMargin = 0
+            lp.rightMargin = 0
+            lp.bottomMargin = 0
+        }
+        binding.stats.layoutParams = lp
+    }
+
+    private fun setupMainWindowInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.drawerLayout) { _, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val cutouts = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            val safeLeft = maxOf(systemBars.left, cutouts.left)
+            val safeRight = maxOf(systemBars.right, cutouts.right)
+            val topInset = if (Build.VERSION.SDK_INT >= 35) {
+                maxOf(systemBars.top, cutouts.top)
+            } else {
+                0
+            }
+            val bottomInset = systemBars.bottom
+            val isPersistent = isPersistentNavigationVisible()
+
+            binding.navRailContainer.updatePadding(
+                left = safeLeft,
+                top = topInset,
+                bottom = bottomInset,
+            )
+            binding.permanentDrawerContainer.updatePadding(
+                left = safeLeft,
+                top = topInset,
+                bottom = bottomInset,
+            )
+            binding.coordinator.updatePadding(
+                left = if (isPersistent) 0 else safeLeft,
+                right = safeRight,
+            )
+
+            supportFragmentManager.fragments.forEach { fragment ->
+                fragment.view?.findViewById<AppBarLayout>(R.id.appbar)?.updatePadding(top = topInset)
+            }
+            insets
+        }
+    }
+
     private fun updateDrawerLockMode() {
         if (::binding.isInitialized) {
-            val lockMode = if (DataStore.disableBottomSheetHome) {
+            val lockMode = if (!isPersistentNavigationVisible() && DataStore.disableBottomSheetHome) {
                 DrawerLayout.LOCK_MODE_UNLOCKED
             } else {
                 DrawerLayout.LOCK_MODE_LOCKED_CLOSED
@@ -216,10 +372,12 @@ class MainActivity : ThemedActivity(),
             binding.drawerLayout.setDrawerLockMode(lockMode)
         }
     }
-    
+
     fun refreshNavMenu(clashApi: Boolean) {
         if (::binding.isInitialized) {
             binding.navView.menu.findItem(R.id.nav_traffic)?.isVisible = clashApi
+            binding.permanentNavView.menu.findItem(R.id.nav_traffic)?.isVisible = clashApi
+            railItemViews[R.id.nav_traffic]?.isVisible = clashApi
         }
     }
 
@@ -231,9 +389,9 @@ class MainActivity : ThemedActivity(),
 
     private fun setupNavigationView() {
         val navView = binding.navView
-        
+
         refreshNavMenu(DataStore.enableClashAPI)
-        
+
         applyFontToNavigation()
 
         val dimAlpha = if (Build.VERSION.SDK_INT >= 31) {
@@ -248,9 +406,9 @@ class MainActivity : ThemedActivity(),
             binding.drawerLayout.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
                 override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
                     super.onDrawerSlide(drawerView, slideOffset)
-                    
-                    val radius = slideOffset * 30f 
-                    
+
+                    val radius = slideOffset * 30f
+
                     if (radius > 1f) {
                         binding.coordinator.setRenderEffect(
                             android.graphics.RenderEffect.createBlurEffect(
@@ -277,35 +435,120 @@ class MainActivity : ThemedActivity(),
             true
         }
     }
-    
+
+    private fun setupPermanentDrawer() {
+        scalePermanentDrawerBanner()
+        binding.permanentNavView.menu.let { menu ->
+            val typeface = getCustomTypeface(this, DataStore.appFont)
+            if (typeface !== Typeface.DEFAULT) {
+                applyFontToMenu(menu, typeface)
+            }
+        }
+        binding.permanentNavView.setNavigationItemSelectedListener { item ->
+            displayFragmentWithId(item.itemId)
+            true
+        }
+    }
+
+    private fun scalePermanentDrawerBanner() {
+        val bannerRoot = binding.permanentBannerNav.root
+        bannerRoot.findViewById<ImageView>(R.id.miku_ui)?.updateLayoutParams {
+            height = dp2px(52)
+        }
+        val heroCard = (bannerRoot as? ViewGroup)?.getChildAt(0) as? ViewGroup
+        (heroCard?.getChildAt(0))?.updateLayoutParams {
+            height = dp2px(124)
+        }
+        listOf(R.id.title, R.id.title2, R.id.title3).forEach { id ->
+            bannerRoot.findViewById<TextView>(id)?.textSize = 22f
+        }
+        listOf(R.id.summary, R.id.summary2, R.id.summary3).forEach { id ->
+            bannerRoot.findViewById<TextView>(id)?.textSize = 13f
+        }
+    }
+
+    private fun setupNavigationRail() {
+        val container = binding.navRailItems
+        container.removeAllViews()
+        railItemViews.clear()
+        val menu = binding.navView.menu
+        val typeface = getCustomTypeface(this, DataStore.appFont)
+
+        for (i in 0 until menu.size()) {
+            val item = menu.getItem(i)
+            val itemId = item.itemId
+            val itemView = layoutInflater.inflate(R.layout.item_nav_rail, container, false)
+            val iconView = itemView.findViewById<ImageView>(R.id.rail_icon)
+            val labelView = itemView.findViewById<TextView>(R.id.rail_label)
+
+            iconView.setImageDrawable(item.icon?.constantState?.newDrawable()?.mutate() ?: item.icon)
+            labelView.text = item.title
+            if (typeface !== Typeface.DEFAULT) {
+                labelView.typeface = typeface
+            }
+            itemView.contentDescription = item.title
+            TooltipCompat.setTooltipText(itemView, item.title)
+            itemView.isVisible = item.isVisible
+            itemView.setOnClickListener {
+                displayFragmentWithId(itemId)
+            }
+
+            railItemViews[itemId] = itemView
+            container.addView(itemView)
+        }
+        updateCheckedNavItems(currentNavId)
+    }
+
+    private fun updateCheckedNavItems(@IdRes id: Int) {
+        binding.navView.setCheckedItem(id)
+        binding.permanentNavView.setCheckedItem(id)
+
+        val activeIconColor = getColorAttr(R.attr.colorOnSecondaryContainer)
+        val inactiveIconColor = getColorAttr(R.attr.colorOnSurfaceVariant)
+        val activeTextColor = getColorAttr(R.attr.colorOnSurface)
+        val inactiveTextColor = getColorAttr(R.attr.colorOnSurfaceVariant)
+
+        railItemViews.forEach { (itemId, view) ->
+            val selected = itemId == id
+            view.isSelected = selected
+            val iconView = view.findViewById<ImageView>(R.id.rail_icon)
+            val labelView = view.findViewById<TextView>(R.id.rail_label)
+            ImageViewCompat.setImageTintList(
+                iconView,
+                ColorStateList.valueOf(if (selected) activeIconColor else inactiveIconColor),
+            )
+            labelView.setTextColor(if (selected) activeTextColor else inactiveTextColor)
+            labelView.typeface = Typeface.create(
+                getCustomTypeface(this, DataStore.appFont),
+                if (selected) Typeface.BOLD else Typeface.NORMAL,
+            )
+        }
+    }
+
     private fun applyFontToNavigation() {
-        val navView = binding.navView
-        val menu = navView.menu
-        val appFont = DataStore.appFont
+        val typeface = getCustomTypeface(this, DataStore.appFont)
+        if (typeface !== Typeface.DEFAULT) {
+            applyFontToMenu(binding.navView.menu, typeface)
+        }
+    }
 
-        val typeface = getCustomTypeface(this, appFont)
-
-        if (typeface != null) {
-            for (i in 0 until menu.size()) {
-                val menuItem = menu.getItem(i)
-                val subMenu = menuItem.subMenu
-                
-                applyFontToMenuItem(menuItem, typeface)
-
-                if (subMenu != null && subMenu.size() > 0) {
-                    for (j in 0 until subMenu.size()) {
-                        val subMenuItem = subMenu.getItem(j)
-                        applyFontToMenuItem(subMenuItem, typeface)
-                    }
+    private fun applyFontToMenu(menu: android.view.Menu, typeface: Typeface) {
+        for (i in 0 until menu.size()) {
+            val menuItem = menu.getItem(i)
+            val subMenu = menuItem.subMenu
+            applyFontToMenuItem(menuItem, typeface)
+            if (subMenu != null && subMenu.size() > 0) {
+                for (j in 0 until subMenu.size()) {
+                    applyFontToMenuItem(subMenu.getItem(j), typeface)
                 }
             }
         }
     }
-    
+
     private fun applyFontToMenuItem(menuItem: MenuItem, typeface: Typeface) {
         val title = menuItem.title.toString()
         val spannableString = SpannableString(title)
-        
+
         spannableString.setSpan(
             CustomTypefaceSpan(typeface),
             0,
@@ -314,10 +557,10 @@ class MainActivity : ThemedActivity(),
         )
         menuItem.title = spannableString
     }
-    
+
     fun showOriginalNavigationSheet() {
         val dialog = BottomSheetDialog(this)
-        
+
         Theme.applyWindowBlur(dialog.window)
 
         val view = layoutInflater.inflate(R.layout.uwu_bottom_sheet_nav_menu, null)
@@ -325,17 +568,18 @@ class MainActivity : ThemedActivity(),
 
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         dialog.behavior.skipCollapsed = true
-        
+        AdaptiveLayout.applyBottomSheetMaxWidth(dialog)
+
         val bannerImageView = view.findViewById<ImageView>(R.id.img_banner_sheet)
 
         if (bannerImageView != null) {
-        	bannerImageView.setLayerType(View.LAYER_TYPE_HARDWARE, null) 
-            val bannerUriString = DataStore.configurationStore.getString("custom_sheet_banner_uri", null) 
+            bannerImageView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            val bannerUriString = DataStore.configurationStore.getString("custom_sheet_banner_uri", null)
             val targetTag = if (bannerUriString.isNullOrBlank()) TAG_SHEET_DEFAULT else bannerUriString
-            val currentTag = bannerImageView.tag            
+            val currentTag = bannerImageView.tag
             if (currentTag != targetTag) {
                 if (!bannerUriString.isNullOrBlank()) {
-                	val bannerSavedUriString = Uri.parse(bannerUriString)
+                    val bannerSavedUriString = Uri.parse(bannerUriString)
                     Glide.with(this)
                         .load(bannerSavedUriString)
                         .downsample(DownsampleStrategy.NONE)
@@ -349,11 +593,11 @@ class MainActivity : ThemedActivity(),
                 } else {
                     Glide.with(this).clear(bannerImageView)
                     bannerImageView.setImageResource(R.drawable.uwu_banner_image_about)
-                }              
+                }
                 bannerImageView.tag = targetTag
             }
         }
-        
+
         val particlesView = view.findViewById<View>(R.id.ParticlesView)
         if (particlesView != null) {
             if (DataStore.disableParticlesSheet) {
@@ -391,8 +635,41 @@ class MainActivity : ThemedActivity(),
         dialog.show()
     }
 
-    @SuppressLint("CommitTransaction")
-    fun displayFragment(fragment: ToolbarFragment, reverseAnim: Boolean = false) {
+    private fun tagForNavId(@IdRes id: Int): String = "main_nav_$id"
+
+    private fun navIdForFragment(fragment: Fragment): Int? = when (fragment) {
+        is ConfigurationFragment -> R.id.nav_configuration
+        is GroupFragment -> R.id.nav_group
+        is DiversionFragment -> R.id.nav_diversion
+        is RouteFragment -> R.id.nav_route
+        is SettingsFragment -> R.id.nav_settings
+        is WebviewFragment -> R.id.nav_traffic
+        is ToolsFragment -> R.id.nav_tools
+        is ThemeSettingsFragment -> R.id.nav_theme
+        is LogcatFragment -> R.id.nav_logcat
+        is AboutFragment -> R.id.nav_about
+        else -> null
+    }
+
+    private fun createFragmentForNavId(@IdRes id: Int): ToolbarFragment? = when (id) {
+        R.id.nav_configuration -> ConfigurationFragment()
+        R.id.nav_group -> GroupFragment()
+        R.id.nav_diversion -> DiversionFragment()
+        R.id.nav_route -> RouteFragment()
+        R.id.nav_settings -> SettingsFragment()
+        R.id.nav_traffic -> WebviewFragment()
+        R.id.nav_tools -> ToolsFragment()
+        R.id.nav_theme -> ThemeSettingsFragment()
+        R.id.nav_logcat -> LogcatFragment()
+        R.id.nav_about -> AboutFragment()
+        else -> null
+    }
+
+    private fun getActiveMainFragment(): Fragment? =
+        supportFragmentManager.findFragmentByTag(tagForNavId(currentNavId))
+            ?: supportFragmentManager.findFragmentById(R.id.fragment_holder)
+
+    private fun updateStatsBarForFragment(fragment: Fragment) {
         if (fragment is ConfigurationFragment) {
             binding.stats.allowShow = true
             binding.fab.show()
@@ -401,49 +678,70 @@ class MainActivity : ThemedActivity(),
             binding.stats.performHide()
             binding.fab.hide()
         }
+    }
+
+    @SuppressLint("CommitTransaction")
+    fun displayFragment(fragment: ToolbarFragment, reverseAnim: Boolean = false) {
+        val navId = navIdForFragment(fragment)
+        if (navId != null) {
+            currentNavId = navId
+            updateCheckedNavItems(navId)
+        }
+        updateStatsBarForFragment(fragment)
 
         val transaction = supportFragmentManager.beginTransaction()
-
         if (reverseAnim) {
             transaction.setCustomAnimations(R.anim.slide_in_left, R.anim.slide_out_right)
         } else {
             transaction.setCustomAnimations(R.anim.slide_in_right, R.anim.slide_out_left)
         }
 
-        transaction.replace(R.id.fragment_holder, fragment)
-            .commitAllowingStateLoss()
-            
-        val id = when(fragment) {
-            is ConfigurationFragment -> R.id.nav_configuration
-            is GroupFragment -> R.id.nav_group
-            is DiversionFragment -> R.id.nav_diversion
-            is RouteFragment -> R.id.nav_route
-            is SettingsFragment -> R.id.nav_settings
-            is WebviewFragment -> R.id.nav_traffic
-            is ToolsFragment -> R.id.nav_tools
-            is ThemeSettingsFragment -> R.id.nav_theme
-            is LogcatFragment -> R.id.nav_logcat
-            is AboutFragment -> R.id.nav_about
-            else -> null
+        val tag = navId?.let { tagForNavId(it) }
+        supportFragmentManager.fragments.forEach { existing ->
+            if (existing.id == R.id.fragment_holder && existing !== fragment && !existing.isHidden) {
+                transaction.hide(existing)
+            }
         }
-        if (id != null) {
-            binding.navView.setCheckedItem(id)
+        if (tag != null) {
+            transaction.replace(R.id.fragment_holder, fragment, tag)
+        } else {
+            transaction.replace(R.id.fragment_holder, fragment)
         }
+        transaction.commitAllowingStateLoss()
+        binding.drawerLayout.post { ViewCompat.requestApplyInsets(binding.drawerLayout) }
     }
 
+    @SuppressLint("CommitTransaction")
     fun displayFragmentWithId(@IdRes id: Int, reverseAnim: Boolean = false): Boolean {
-        when (id) {
-            R.id.nav_configuration -> displayFragment(ConfigurationFragment(), reverseAnim)
-            R.id.nav_group -> displayFragment(GroupFragment()) 
-            R.id.nav_diversion -> displayFragment(DiversionFragment())
-            R.id.nav_route -> displayFragment(RouteFragment())
-            R.id.nav_settings -> displayFragment(SettingsFragment())
-            R.id.nav_traffic -> displayFragment(WebviewFragment())
-            R.id.nav_tools -> displayFragment(ToolsFragment())
-            R.id.nav_theme -> displayFragment(ThemeSettingsFragment())
-            R.id.nav_logcat -> displayFragment(LogcatFragment())
-            R.id.nav_about -> displayFragment(AboutFragment())
-            else -> return false
+        val tag = tagForNavId(id)
+        val existing = supportFragmentManager.findFragmentByTag(tag) as? ToolbarFragment
+        val target = existing ?: createFragmentForNavId(id) ?: return false
+
+        currentNavId = id
+        updateCheckedNavItems(id)
+        updateStatsBarForFragment(target)
+
+        val transaction = supportFragmentManager.beginTransaction()
+        if (reverseAnim) {
+            transaction.setCustomAnimations(R.anim.slide_in_left, R.anim.slide_out_right)
+        } else {
+            transaction.setCustomAnimations(R.anim.slide_in_right, R.anim.slide_out_left)
+        }
+
+        supportFragmentManager.fragments.forEach { fragment ->
+            if (fragment.id == R.id.fragment_holder && fragment !== target && !fragment.isHidden) {
+                transaction.hide(fragment)
+            }
+        }
+        if (existing == null) {
+            transaction.add(R.id.fragment_holder, target, tag)
+        } else if (existing.isHidden) {
+            transaction.show(existing)
+        }
+        transaction.commitAllowingStateLoss()
+        binding.drawerLayout.post {
+            target.syncNavigationIcon()
+            ViewCompat.requestApplyInsets(binding.drawerLayout)
         }
         return true
     }
@@ -728,9 +1026,8 @@ class MainActivity : ThemedActivity(),
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (super.onKeyDown(keyCode, event)) return true
-        
-        val fragment =
-            supportFragmentManager.findFragmentById(R.id.fragment_holder) as? ToolbarFragment
+
+        val fragment = getActiveMainFragment() as? ToolbarFragment
         return fragment != null && fragment.onKeyDown(keyCode, event)
     }
 }

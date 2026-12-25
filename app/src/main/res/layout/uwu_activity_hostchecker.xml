@@ -44,7 +44,7 @@
                             android:layout_width="fill_parent"
                             android:layout_height="wrap_content"
                             android:hint="@string/hostchecker_method"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
                             <AutoCompleteTextView
                                 android:id="@+id/spinnerRequestMethod"
                                 android:padding="12.0dip"
@@ -60,7 +60,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="16.0dip"
                             android:hint="@string/hostchecker_hint_url"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/editTextUrl"
                                 android:layout_width="fill_parent"
@@ -75,7 +75,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="16.0dip"
                             android:hint="@string/hostchecker_hint_ip"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/editTextProxy"
                                 android:layout_width="fill_parent"
@@ -89,7 +89,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="16.0dip"
                             android:hint="@string/hostchecker_mode"
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
                             <AutoCompleteTextView
                                 android:id="@+id/spinnerRequestType"
                                 android:padding="12.0dip"

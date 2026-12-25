@@ -1,0 +1,6 @@
+<resources>
+    <dimen name="adaptive_banner_home_height">148dp</dimen>
+    <dimen name="adaptive_banner_home_image_width">116dp</dimen>
+    <dimen name="adaptive_nav_banner_height">148dp</dimen>
+    <dimen name="adaptive_collapse_toolbar_height">156dp</dimen>
+</resources>

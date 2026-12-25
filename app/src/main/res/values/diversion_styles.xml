@@ -2,15 +2,12 @@
 <resources>
 
     <!--
-        Diversion Center styles built strictly on Widget.MaterialComponents.* parents
-        (matching Theme.SagerNet's base theme) while using M3 color role tokens and
-        TextAppearance.M3.Sys.Typescale.* typography defined by MikuBox.
-        Using raw Widget.Material3.* styles under Theme.MaterialComponents crashes
-        inflation because M3-only theme attributes (textAppearanceLabelLarge,
-        textAppearanceBodySmall, shapeAppearanceCornerSmall, etc.) are absent.
+        Diversion Center styles built on true Widget.Material3.* parents
+        (matching Theme.SagerNet's Material 3 base theme) while preserving MikuBox's
+        color role tokens and TextAppearance.M3.Sys.Typescale.* typography.
     -->
 
-    <style name="Widget.MikuBox.Diversion.Button.Tonal" parent="@style/Widget.MaterialComponents.Button.UnelevatedButton">
+    <style name="Widget.MikuBox.Diversion.Button.Tonal" parent="@style/Widget.Material3.Button.TonalButton">
         <item name="backgroundTint">?attr/colorSecondaryContainer</item>
         <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
         <item name="iconTint">?attr/colorOnSecondaryContainer</item>
@@ -21,7 +18,7 @@
         <item name="android:textAppearance">@style/TextAppearance.M3.Sys.Typescale.TitleSmall</item>
     </style>
 
-    <style name="Widget.MikuBox.Diversion.Button.Outlined" parent="@style/Widget.MaterialComponents.Button.OutlinedButton">
+    <style name="Widget.MikuBox.Diversion.Button.Outlined" parent="@style/Widget.Material3.Button.OutlinedButton">
         <item name="strokeColor">?attr/colorOutline</item>
         <item name="strokeWidth">1dp</item>
         <item name="android:textColor">?attr/colorPrimary</item>
@@ -33,7 +30,7 @@
         <item name="android:textAppearance">@style/TextAppearance.M3.Sys.Typescale.TitleSmall</item>
     </style>
 
-    <style name="Widget.MikuBox.Diversion.Button.Filled" parent="@style/Widget.MaterialComponents.Button.UnelevatedButton">
+    <style name="Widget.MikuBox.Diversion.Button.Filled" parent="@style/Widget.Material3.Button">
         <item name="backgroundTint">?attr/colorPrimary</item>
         <item name="android:textColor">?attr/colorOnPrimary</item>
         <item name="iconTint">?attr/colorOnPrimary</item>
@@ -43,7 +40,7 @@
         <item name="android:textAppearance">@style/TextAppearance.M3.Sys.Typescale.TitleSmall</item>
     </style>
 
-    <style name="Widget.MikuBox.Diversion.Chip.Filter" parent="@style/Widget.MaterialComponents.Chip.Filter">
+    <style name="Widget.MikuBox.Diversion.Chip.Filter" parent="@style/Widget.Material3.Chip.Filter">
         <item name="android:textAppearance">@style/TextAppearance.M3.Sys.Typescale.TitleSmall</item>
         <item name="chipBackgroundColor">@color/diversion_chip_bg</item>
         <item name="android:textColor">@color/diversion_chip_text</item>

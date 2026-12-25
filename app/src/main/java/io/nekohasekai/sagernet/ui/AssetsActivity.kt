@@ -47,7 +47,11 @@ class AssetsActivity : ThemedActivity() {
         val collapsingToolbar = layout.collapsingToolbar
         collapsingToolbar.title = getString(R.string.route_assets)
         
-        layout.recyclerView.layoutManager = FixedLinearLayoutManager(layout.recyclerView)
+        io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
+            layout.recyclerView,
+            minItemWidthDp = 280,
+            maxSpan = 3,
+        )
         adapter = AssetAdapter()
         layout.recyclerView.adapter = adapter
 

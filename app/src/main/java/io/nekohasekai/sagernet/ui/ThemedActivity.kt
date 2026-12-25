@@ -7,6 +7,7 @@ import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.util.DisplayMetrics
+import android.view.KeyEvent
 import android.view.MenuItem
 import android.widget.TextView
 import androidx.annotation.StringRes
@@ -24,6 +25,7 @@ import com.google.android.material.appbar.CollapsingToolbarLayout
 import com.google.android.material.snackbar.Snackbar
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.database.DataStore
+import io.nekohasekai.sagernet.utils.AdaptiveLayout
 import io.nekohasekai.sagernet.utils.DPIController
 import io.nekohasekai.sagernet.utils.Theme
 
@@ -66,11 +68,14 @@ abstract class ThemedActivity : AppCompatActivity {
     var themeResId = 0
     var uiMode = 0
     open val isDialog = false
+    open val forcePortrait = false
+    open val handleDefaultWindowInsets = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         
         if (!isDialog) {
             Theme.apply(this)
+            AdaptiveLayout.applyOrientationPolicy(this, forcePortrait)
         } else {
             Theme.applyDialog(this)
             Theme.applyWindowBlur(window)
@@ -93,6 +98,7 @@ abstract class ThemedActivity : AppCompatActivity {
             override fun onFragmentStarted(fm: FragmentManager, f: Fragment) {
                 if (f is DialogFragment) {
                     Theme.applyWindowBlur(f.dialog?.window)
+                    AdaptiveLayout.applyBottomSheetMaxWidth(f.dialog)
                 }
             }
         }, true)
@@ -104,12 +110,35 @@ abstract class ThemedActivity : AppCompatActivity {
             DPIController.applyDpi(this, dpi)
         }
 
-        if (Build.VERSION.SDK_INT >= 35) {
-             findViewById<android.view.View>(android.R.id.content)?.let { rootView ->
-                ViewCompat.setOnApplyWindowInsetsListener(rootView) { _, insets ->
-                    val top = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
-                    findViewById<AppBarLayout>(R.id.appbar)?.apply {
-                        updatePadding(top = top)
+        if (handleDefaultWindowInsets) {
+            findViewById<android.view.View>(android.R.id.content)?.let { rootView ->
+                ViewCompat.setOnApplyWindowInsetsListener(rootView) { view, insets ->
+                    val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                    val cutouts = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+                    val safeLeft = maxOf(systemBars.left, cutouts.left)
+                    val safeRight = maxOf(systemBars.right, cutouts.right)
+                    val topInset = if (Build.VERSION.SDK_INT >= 35) {
+                        maxOf(systemBars.top, cutouts.top)
+                    } else {
+                        0
+                    }
+                    val appBar = findViewById<AppBarLayout>(R.id.appbar)
+                    val parent = appBar?.parent as? android.view.ViewGroup
+                    if (appBar != null && parent != null) {
+                        appBar.updatePadding(
+                            top = topInset,
+                            left = safeLeft,
+                            right = safeRight,
+                        )
+                        for (i in 0 until parent.childCount) {
+                            val child = parent.getChildAt(i)
+                            if (child !== appBar) {
+                                child.updatePadding(left = safeLeft, right = safeRight)
+                            }
+                        }
+                        view.updatePadding(left = 0, right = 0)
+                    } else {
+                        view.updatePadding(left = safeLeft, right = safeRight)
                     }
                     insets
                 }
@@ -138,10 +167,26 @@ abstract class ThemedActivity : AppCompatActivity {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
 
+        if (!isDialog) {
+            AdaptiveLayout.applyOrientationPolicy(this, forcePortrait)
+        }
+
         if (newConfig.uiMode != uiMode) {
             uiMode = newConfig.uiMode
             ActivityCompat.recreate(this)
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_ESCAPE && event.action == KeyEvent.ACTION_UP) {
+            val handled = super.dispatchKeyEvent(event)
+            if (!handled) {
+                onBackPressedDispatcher.onBackPressed()
+                return true
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
     
     override fun startActivity(intent: Intent?) {

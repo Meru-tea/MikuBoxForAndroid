@@ -103,11 +103,19 @@ class DiversionInspectorActivity : ThemedActivity() {
         })
 
         connAdapter = ConnectionAdapter()
-        binding.connRecycler.layoutManager = LinearLayoutManager(this)
+        io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
+            binding.connRecycler,
+            minItemWidthDp = 280,
+            maxSpan = 3,
+        )
         binding.connRecycler.adapter = connAdapter
 
         trafficAdapter = TrafficAdapter()
-        binding.trafficRecycler.layoutManager = LinearLayoutManager(this)
+        io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
+            binding.trafficRecycler,
+            minItemWidthDp = 280,
+            maxSpan = 3,
+        )
         binding.trafficRecycler.adapter = trafficAdapter
 
         binding.editConnFilter.addTextChangedListener {

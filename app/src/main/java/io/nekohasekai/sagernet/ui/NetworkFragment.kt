@@ -49,6 +49,11 @@ class NetworkFragment : NamedFragment(R.layout.layout_network) {
             startActivity(Intent(requireContext(), SpeedTestActivity::class.java))
         }
 
+        val cardsContainer = (view as? NestedScrollView)?.getChildAt(0) as? android.widget.LinearLayout
+        if (cardsContainer != null) {
+            io.nekohasekai.sagernet.utils.AdaptiveLayout.attachTwoColumnCards(cardsContainer)
+        }
+
         view.post {
             val bottomAppBar = requireActivity().findViewById<StatsBar>(R.id.stats) ?: return@post
 

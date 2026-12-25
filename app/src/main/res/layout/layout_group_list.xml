@@ -21,8 +21,8 @@
         xmlns:app="http://schemas.android.com/apk/res-auto">
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/banner_home"
-            android:layout_width="wrap_content"
-            android:layout_height="170.0dip"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/adaptive_banner_home_height"
             android:layout_marginBottom="16.0dip"
             android:layout_marginStart="16.0dip"
             android:layout_marginEnd="16.0dip"
@@ -47,11 +47,11 @@
                 android:gravity="center_vertical"
                 android:clipToPadding="false"
                 android:layout_width="fill_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:baselineAligned="false">
                 <RelativeLayout
                     android:padding="16.0dip"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1.0">
                     <com.neko.widget.ProfileBannerImageView
@@ -84,16 +84,17 @@
                 </RelativeLayout>
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:paddingHorizontal="16.0dip"
                     app:cardBackgroundColor="#00000000"
                     app:cardCornerRadius="0.0dip"
                     app:cardElevation="0.0dip">
                     <com.google.android.material.card.MaterialCardView
-                        android:layout_width="120.0dip"
-                        android:layout_height="170.0dip"
-                        android:layout_marginTop="18.0dip"
-                        android:layout_marginEnd="18.0dip"
+                        android:layout_width="@dimen/adaptive_banner_home_image_width"
+                        android:layout_height="match_parent"
+                        android:layout_marginTop="14.0dip"
+                        android:layout_marginBottom="0dp"
+                        android:layout_marginEnd="16.0dip"
                         app:cardCornerRadius="14.0dip"
                         app:cardElevation="0.0dip">
                         <ImageView
@@ -114,25 +115,41 @@
         android:background="@drawable/uwu_background_collapse"
         android:layout_width="fill_parent"
         android:layout_height="fill_parent">
-        <com.google.android.material.card.MaterialCardView
-            android:paddingTop="16.0dip"
-            android:layout_width="fill_parent"
-            android:layout_height="fill_parent"
-            android:layout_marginTop="16.0dip"
-            android:layout_marginBottom="16.0dip"
-            android:layout_marginStart="16.0dip"
-            android:layout_marginEnd="16.0dip"
-            app:cardBackgroundColor="#00000000"
-            app:cardCornerRadius="14.0dip"
-            app:cardElevation="0.0dip">
+        <LinearLayout
+            android:id="@+id/group_content_row"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
+            <ScrollView
+                android:id="@+id/group_side_pane"
+                android:layout_width="208dp"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingTop="16dp"
+                android:paddingBottom="@dimen/main_list_padding_bottom"
+                android:scrollbars="none"
+                android:visibility="gone">
+                <LinearLayout
+                    android:id="@+id/group_side_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+            <View
+                android:id="@+id/group_side_divider"
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:layout_marginVertical="16dp"
+                android:alpha="0.4"
+                android:background="?attr/colorOutlineVariant"
+                android:visibility="gone" />
             <LinearLayout
                 android:orientation="vertical"
-                android:layout_width="fill_parent"
+                android:layout_width="0dp"
                 android:layout_height="fill_parent"
-                android:layout_marginTop="-16.0dip"
-                android:layout_marginStart="-16.0dip"
-                android:layout_marginEnd="-16.0dip">
+                android:layout_weight="1">
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/group_tab_card"
                     android:layout_width="fill_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginLeft="16.0dip"
@@ -167,6 +184,6 @@
                     android:layout_width="fill_parent"
                     android:layout_height="fill_parent" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
     </FrameLayout>
 </LinearLayout>

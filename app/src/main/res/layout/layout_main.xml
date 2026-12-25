@@ -1,152 +1,250 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.drawerlayout.widget.DrawerLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/drawer_layout"
     android:layout_width="fill_parent"
-    android:layout_height="fill_parent"
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
-    <androidx.coordinatorlayout.widget.CoordinatorLayout
-        android:id="@+id/coordinator"
-        android:clipChildren="false"
-        android:layout_width="fill_parent"
-        android:layout_height="fill_parent">
-        <androidx.coordinatorlayout.widget.CoordinatorLayout
-            android:id="@+id/fragment_holder"
-            android:layout_width="fill_parent"
-            android:layout_height="fill_parent" />
-        <com.google.android.material.progressindicator.CircularProgressIndicator
-            android:id="@+id/fabProgress"
-            android:visibility="invisible"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:max="1"
-            app:indicatorColor="?colorSecondary"
-            app:layout_anchor="@+id/fab"
-            app:layout_anchorGravity="center"
-            app:layout_behavior="io.nekohasekai.sagernet.widget.FabProgressBehavior"
-            app:trackCornerRadius="@dimen/mtrl_progress_track_thickness"
-            app:trackThickness="8.0dip" />
-        <io.nekohasekai.sagernet.widget.ServiceButton
-            android:id="@+id/fab"
-            android:nextFocusDown="@+id/stats"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:backgroundTint="?colorPrimary"
-            app:elevation="0.0dip"
-            app:layout_anchor="@+id/stats"
-            app:pressedTranslationZ="6.0dip"
-            app:srcCompat="@drawable/ic_service_idle"
-            app:tint="?android:textColorPrimaryInverse"
-            style="?floatingActionButtonStyle" />
-        <io.nekohasekai.sagernet.widget.StatsBar
-            android:layout_gravity="bottom"
-            android:id="@+id/stats"
-            android:fitsSystemWindows="true"
-            android:nextFocusUp="@+id/fab"
-            android:layout_width="fill_parent"
-            android:layout_height="wrap_content"
-            app:backgroundTint="?colorPrimary"
-            app:contentInsetStart="0.0dip"
-            app:elevation="0.0dip"
-            app:hideOnScroll="true"
-            app:layout_scrollFlags="enterAlways|scroll"
-            style="?bottomAppBarStyle">
-            <LinearLayout
-                android:orientation="vertical"
-                android:background="?android:selectableItemBackground"
-                android:padding="16.0dip"
-                android:layout_width="fill_parent"
-                android:layout_height="wrap_content">
-                <TextView
-                    android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleSmall"
-                    android:textSize="14.0sp"
-                    android:textColor="?android:textColorPrimaryInverse"
-                    android:ellipsize="marquee"
-                    android:layout_gravity="fill_horizontal"
-                    android:id="@+id/tx"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:singleLine="true"
-                    android:layout_columnWeight="1.0" />
-                <TextView
-                    android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleSmall"
-                    android:textSize="14.0sp"
-                    android:textColor="?android:textColorPrimaryInverse"
-                    android:ellipsize="marquee"
-                    android:layout_gravity="fill_horizontal"
-                    android:id="@+id/rx"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:singleLine="true"
-                    android:layout_columnWeight="1.0" />
-                <com.neko.marquee.text.AutoMarqueeTextView
-                    android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleSmall"
-                    android:textSize="14.0sp"
-                    android:textColor="?android:textColorPrimaryInverse"
-                    android:ellipsize="marquee"
-                    android:layout_gravity="fill_horizontal"
-                    android:id="@+id/ip_status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:singleLine="true"
-                    android:marqueeRepeatLimit="marquee_forever" />
-                <com.neko.marquee.text.AutoMarqueeTextView
-                    android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleMedium"
-                    android:textSize="17.0sp"
-                    android:textColor="?android:textColorPrimaryInverse"
-                    android:ellipsize="marquee"
-                    android:layout_gravity="fill_horizontal"
-                    android:id="@+id/status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:singleLine="true"
-                    android:marqueeRepeatLimit="marquee_forever" />
-            </LinearLayout>
-        </io.nekohasekai.sagernet.widget.StatsBar>
-        <com.airbnb.lottie.LottieAnimationView
-            android:gravity="bottom"
-            android:layout_gravity="bottom"
-            android:id="@+id/lottieWelcome"
-            android:visibility="gone"
-            android:layout_width="fill_parent"
-            android:layout_height="150.0dip"
-            android:layout_alignParentBottom="true"
-            app:layout_anchorGravity="bottom"
-            app:lottie_autoPlay="true"
-            app:lottie_loop="false"
-            app:lottie_rawRes="@raw/uwu_lottie_love" />
-    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+    android:layout_height="fill_parent">
+
     <LinearLayout
-        android:layout_gravity="start"
-        android:orientation="vertical"
-        android:fitsSystemWindows="true"
-        android:layout_width="325.0dip"
-        android:layout_height="fill_parent">
+        android:id="@+id/main_shell"
+        android:layout_width="fill_parent"
+        android:layout_height="fill_parent"
+        android:orientation="horizontal">
+
+        <!-- Medium (600-839dp): Scrollable M3-styled Navigation Rail supporting all destinations -->
+        <ScrollView
+            android:id="@+id/nav_rail_container"
+            android:layout_width="@dimen/adaptive_nav_rail_width"
+            android:layout_height="fill_parent"
+            android:background="?colorSurfaceContainerLow"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/nav_rail_items"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingVertical="12dp" />
+        </ScrollView>
+
+        <!-- Expanded (>=840dp): Compact permanent M3 Navigation Drawer -->
         <LinearLayout
+            android:id="@+id/permanent_drawer_container"
+            android:layout_width="@dimen/adaptive_nav_drawer_width"
+            android:layout_height="fill_parent"
+            android:background="?colorSurfaceContainerLow"
             android:orientation="vertical"
-            android:background="@drawable/uwu_bg_navigationview"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/permanent_drawer_card"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/uwu_bg_navigationview"
+                android:orientation="vertical">
+
+                <include
+                    android:id="@+id/permanent_banner_nav"
+                    layout="@layout/uwu_banner_nav"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_marginBottom="4dp" />
+
+                <com.google.android.material.navigation.NavigationView
+                    android:id="@+id/permanent_nav_view"
+                    style="@style/AppTheme.Widget.Material3.NavigationView"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/uwu_bg_navigationview_2"
+                    app:itemHorizontalPadding="20dp"
+                    app:itemShapeInsetEnd="8dp"
+                    app:itemShapeInsetStart="8dp"
+                    app:menu="@menu/main_drawer_menu" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <View
+            android:id="@+id/nav_divider"
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:background="?colorOutlineVariant"
+            android:alpha="0.4"
+            android:visibility="gone" />
+
+        <!-- Right content pane -->
+        <androidx.coordinatorlayout.widget.CoordinatorLayout
+            android:id="@+id/coordinator"
+            android:layout_width="0dp"
+            android:layout_height="fill_parent"
+            android:layout_weight="1"
+            android:clipChildren="false">
+
+            <androidx.coordinatorlayout.widget.CoordinatorLayout
+                android:id="@+id/fragment_holder"
+                android:layout_width="fill_parent"
+                android:layout_height="fill_parent" />
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/fabProgress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:max="1"
+                android:visibility="invisible"
+                app:indicatorColor="?colorSecondary"
+                app:layout_anchor="@+id/fab"
+                app:layout_anchorGravity="center"
+                app:layout_behavior="io.nekohasekai.sagernet.widget.FabProgressBehavior"
+                app:trackCornerRadius="@dimen/mtrl_progress_track_thickness"
+                app:trackThickness="8.0dip" />
+
+            <io.nekohasekai.sagernet.widget.ServiceButton
+                android:id="@+id/fab"
+                style="?floatingActionButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:nextFocusDown="@+id/stats"
+                app:backgroundTint="?colorPrimary"
+                app:elevation="0.0dip"
+                app:layout_anchor="@+id/stats"
+                app:pressedTranslationZ="6.0dip"
+                app:srcCompat="@drawable/ic_service_idle"
+                app:tint="?android:textColorPrimaryInverse" />
+
+            <io.nekohasekai.sagernet.widget.StatsBar
+                android:id="@+id/stats"
+                style="?bottomAppBarStyle"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:fitsSystemWindows="true"
+                android:nextFocusUp="@+id/fab"
+                app:backgroundTint="?colorPrimary"
+                app:contentInsetStart="0.0dip"
+                app:elevation="0.0dip"
+                app:hideOnScroll="true"
+                app:layout_scrollFlags="enterAlways|scroll">
+
+                <LinearLayout
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?android:selectableItemBackground"
+                    android:orientation="vertical"
+                    android:padding="16.0dip">
+
+                    <TextView
+                        android:id="@+id/tx"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_columnWeight="1.0"
+                        android:layout_gravity="fill_horizontal"
+                        android:ellipsize="marquee"
+                        android:singleLine="true"
+                        android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleSmall"
+                        android:textColor="?android:textColorPrimaryInverse"
+                        android:textSize="14.0sp" />
+
+                    <TextView
+                        android:id="@+id/rx"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_columnWeight="1.0"
+                        android:layout_gravity="fill_horizontal"
+                        android:ellipsize="marquee"
+                        android:singleLine="true"
+                        android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleSmall"
+                        android:textColor="?android:textColorPrimaryInverse"
+                        android:textSize="14.0sp" />
+
+                    <com.neko.marquee.text.AutoMarqueeTextView
+                        android:id="@+id/ip_status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="fill_horizontal"
+                        android:ellipsize="marquee"
+                        android:marqueeRepeatLimit="marquee_forever"
+                        android:singleLine="true"
+                        android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleSmall"
+                        android:textColor="?android:textColorPrimaryInverse"
+                        android:textSize="14.0sp" />
+
+                    <com.neko.marquee.text.AutoMarqueeTextView
+                        android:id="@+id/status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="fill_horizontal"
+                        android:ellipsize="marquee"
+                        android:marqueeRepeatLimit="marquee_forever"
+                        android:singleLine="true"
+                        android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleMedium"
+                        android:textColor="?android:textColorPrimaryInverse"
+                        android:textSize="17.0sp" />
+                </LinearLayout>
+            </io.nekohasekai.sagernet.widget.StatsBar>
+
+            <com.airbnb.lottie.LottieAnimationView
+                android:id="@+id/lottieWelcome"
+                android:layout_width="fill_parent"
+                android:layout_height="150.0dip"
+                android:layout_alignParentBottom="true"
+                android:layout_gravity="bottom"
+                android:gravity="bottom"
+                android:visibility="gone"
+                app:layout_anchorGravity="bottom"
+                app:lottie_autoPlay="true"
+                app:lottie_loop="false"
+                app:lottie_rawRes="@raw/uwu_lottie_love" />
+        </androidx.coordinatorlayout.widget.CoordinatorLayout>
+    </LinearLayout>
+
+    <!-- Compact (<600dp): Existing modal slide-out Navigation Drawer -->
+    <LinearLayout
+        android:id="@+id/modal_drawer_container"
+        android:layout_width="325.0dip"
+        android:layout_height="fill_parent"
+        android:layout_gravity="start"
+        android:fitsSystemWindows="true"
+        android:orientation="vertical">
+
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="fill_parent"
             android:layout_marginLeft="16.0dip"
             android:layout_marginTop="8.0dip"
             android:layout_marginRight="16.0dip"
-            android:layout_marginBottom="8.0dip">
+            android:layout_marginBottom="8.0dip"
+            android:background="@drawable/uwu_bg_navigationview"
+            android:orientation="vertical">
+
             <include
+                layout="@layout/uwu_banner_nav"
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="16.0dip"
                 android:layout_marginTop="16.0dip"
                 android:layout_marginRight="16.0dip"
-                android:layout_marginBottom="8.0dip"
-                layout="@layout/uwu_banner_nav" />
+                android:layout_marginBottom="8.0dip" />
+
             <com.google.android.material.navigation.NavigationView
-                android:layout_gravity="start"
                 android:id="@+id/nav_view"
-                android:background="@drawable/uwu_bg_navigationview_2"
+                style="@style/AppTheme.Widget.Material3.NavigationView"
                 android:layout_width="wrap_content"
                 android:layout_height="fill_parent"
-                app:menu="@menu/main_drawer_menu"
-                style="@style/AppTheme.Widget.Material3.NavigationView" />
+                android:layout_gravity="start"
+                android:background="@drawable/uwu_bg_navigationview_2"
+                app:menu="@menu/main_drawer_menu" />
         </LinearLayout>
     </LinearLayout>
 </androidx.drawerlayout.widget.DrawerLayout>

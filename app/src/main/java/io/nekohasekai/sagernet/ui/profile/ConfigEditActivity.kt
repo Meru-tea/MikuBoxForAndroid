@@ -11,6 +11,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.core.widget.addTextChangedListener
 import com.blacksquircle.ui.editorkit.insert
 import com.blacksquircle.ui.language.json.JsonLanguage
@@ -25,11 +26,12 @@ import io.nekohasekai.sagernet.ktx.getColorAttr
 import io.nekohasekai.sagernet.ktx.readableMessage
 import io.nekohasekai.sagernet.ktx.toStringPretty
 import io.nekohasekai.sagernet.ui.ThemedActivity
-import io.nekohasekai.sagernet.widget.ListListener
 import moe.matsuri.nb4a.ui.ExtendedKeyboard
 import org.json.JSONObject
 
 class ConfigEditActivity : ThemedActivity() {
+
+    override val handleDefaultWindowInsets = false
 
     var dirty = false
     var key = Key.SERVER_CONFIG
@@ -137,7 +139,24 @@ class ConfigEditActivity : ThemedActivity() {
             WindowInsetsCompat.CONSUMED
         }
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root, ListListener)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            val cutouts = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            val topInset = if (android.os.Build.VERSION.SDK_INT >= 35) {
+                maxOf(insets.getInsets(WindowInsetsCompat.Type.systemBars()).top, cutouts.top)
+            } else {
+                0
+            }
+            findViewById<com.google.android.material.appbar.AppBarLayout>(R.id.appbar)?.updatePadding(
+                top = topInset,
+            )
+            view.updatePadding(
+                bottom = navBars.bottom,
+                left = maxOf(navBars.left, cutouts.left),
+                right = maxOf(navBars.right, cutouts.right),
+            )
+            insets
+        }
     }
 
     fun formatText(): String? {

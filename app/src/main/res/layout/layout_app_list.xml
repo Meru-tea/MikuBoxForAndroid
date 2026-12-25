@@ -9,7 +9,7 @@
         android:id="@+id/appbar"
         android:background="?attr/colorPrimary"
         android:layout_width="fill_parent"
-        android:layout_height="200.0dip">
+        android:layout_height="@dimen/adaptive_collapse_toolbar_height">
         <com.google.android.material.appbar.CollapsingToolbarLayout
             android:id="@+id/collapsing_toolbar"
             android:background="?attr/colorPrimary"
@@ -83,7 +83,7 @@
                                 android:layout_marginTop="8.0dip"
                                 android:layout_marginBottom="4.0dip"
                                 android:text="@string/show_system_apps"
-                                style="@style/Widget.MaterialComponents.Chip.Filter" />
+                                style="@style/Widget.Material3.Chip.Filter" />
                             <com.google.android.material.textfield.TextInputLayout
                                 android:layout_width="fill_parent"
                                 android:layout_height="wrap_content"

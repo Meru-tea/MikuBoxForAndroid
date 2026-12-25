@@ -79,7 +79,11 @@ class DiversionQuickAssignActivity : ThemedActivity() {
         )
 
         adapter = AppAssignAdapter()
-        binding.quickAssignList.layoutManager = LinearLayoutManager(this)
+        io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
+            binding.quickAssignList,
+            minItemWidthDp = 280,
+            maxSpan = 3,
+        )
         binding.quickAssignList.adapter = adapter
 
         if (pickerMode) {
