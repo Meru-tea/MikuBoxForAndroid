@@ -137,13 +137,17 @@
                 android:fitsSystemWindows="false"
                 android:minHeight="0dp"
                 android:nextFocusUp="@+id/fab"
+                android:paddingStart="0dp"
+                android:paddingTop="0dp"
+                android:paddingEnd="0dp"
                 app:backgroundTint="?colorPrimary"
                 app:contentInsetEnd="0dp"
                 app:contentInsetStart="0dp"
                 app:elevation="6dp"
+                app:fabAlignmentModeEndMargin="44dp"
                 app:fabAnchorMode="cradle"
-                app:fabCradleMargin="6dp"
-                app:fabCradleRoundedCornerRadius="12dp"
+                app:fabCradleMargin="5dp"
+                app:fabCradleRoundedCornerRadius="6dp"
                 app:fabCradleVerticalOffset="0dp"
                 app:hideOnScroll="true"
                 app:layout_scrollFlags="enterAlways|scroll"
@@ -271,7 +275,7 @@
 
                         <View
                             android:id="@+id/stats_tablet_center_spacer"
-                            android:layout_width="100dp"
+                            android:layout_width="96dp"
                             android:layout_height="1dp" />
 
                         <LinearLayout
@@ -323,7 +327,7 @@
 
                         <View
                             android:id="@+id/stats_tablet_end_spacer"
-                            android:layout_width="76dp"
+                            android:layout_width="98dp"
                             android:layout_height="1dp"
                             android:visibility="gone" />
                     </LinearLayout>

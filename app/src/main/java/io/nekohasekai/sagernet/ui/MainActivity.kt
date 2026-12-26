@@ -110,9 +110,10 @@ class MainActivity : ThemedActivity(),
         navMenuController = NavMenuController(this)
 
         binding.stats.fabAnchorMode = com.google.android.material.bottomappbar.BottomAppBar.FAB_ANCHOR_MODE_CRADLE
-        binding.stats.fabCradleMargin = dp2px(6).toFloat()
-        binding.stats.fabCradleRoundedCornerRadius = dp2px(12).toFloat()
+        binding.stats.fabCradleMargin = dp2px(5).toFloat()
+        binding.stats.fabCradleRoundedCornerRadius = dp2px(6).toFloat()
         binding.stats.cradleVerticalOffset = 0F
+        binding.stats.fabAlignmentModeEndMargin = dp2px(44)
         binding.stats.fabAlignmentMode = when (DataStore.fabStyle) {
             FabStyle.End -> FAB_ALIGNMENT_MODE_END
             else -> FAB_ALIGNMENT_MODE_CENTER

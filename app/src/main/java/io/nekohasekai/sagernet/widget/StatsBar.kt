@@ -135,7 +135,7 @@ class StatsBar @JvmOverloads constructor(
                 }
             }
         } else {
-            val rightPad = if (fabStyle == FabStyle.End) dp2px(80) else dp2px(92)
+            val rightPad = if (fabStyle == FabStyle.End) dp2px(104) else dp2px(92)
             statsPhoneSpeedGroup.updatePadding(right = rightPad)
         }
     }
