@@ -109,19 +109,13 @@ class MainActivity : ThemedActivity(),
         
         navMenuController = NavMenuController(this)
 
-        when (DataStore.fabStyle) {
-            FabStyle.End -> {
-                binding.stats.fabAlignmentMode = FAB_ALIGNMENT_MODE_END
-                binding.stats.fabCradleMargin = dp2px(5).toFloat()
-                binding.stats.fabCradleRoundedCornerRadius = dp2px(6).toFloat()
-                binding.stats.cradleVerticalOffset = 0F
-            }
-            FabStyle.Center -> {
-                binding.stats.fabAlignmentMode = FAB_ALIGNMENT_MODE_CENTER
-                binding.stats.fabCradleMargin = dp2px(5).toFloat()
-                binding.stats.fabCradleRoundedCornerRadius = dp2px(6).toFloat()
-                binding.stats.cradleVerticalOffset = 0F
-            }
+        binding.stats.fabAnchorMode = com.google.android.material.bottomappbar.BottomAppBar.FAB_ANCHOR_MODE_CRADLE
+        binding.stats.fabCradleMargin = dp2px(6).toFloat()
+        binding.stats.fabCradleRoundedCornerRadius = dp2px(12).toFloat()
+        binding.stats.cradleVerticalOffset = 0F
+        binding.stats.fabAlignmentMode = when (DataStore.fabStyle) {
+            FabStyle.End -> FAB_ALIGNMENT_MODE_END
+            else -> FAB_ALIGNMENT_MODE_CENTER
         }
 
         (binding.stats.background as? MaterialShapeDrawable)?.let { barBackground ->
@@ -130,9 +124,10 @@ class MainActivity : ThemedActivity(),
                 .toBuilder()
                 .setTopLeftCorner(CornerFamily.ROUNDED, radius)
                 .setTopRightCorner(CornerFamily.ROUNDED, radius)
+                .setBottomLeftCorner(CornerFamily.ROUNDED, 0f)
+                .setBottomRightCorner(CornerFamily.ROUNDED, 0f)
                 .build()
             barBackground.shapeAppearanceModel = newShape
-            barBackground.elevation = 0f
         }
 
         binding.fab.initProgress(binding.fabProgress)
@@ -287,56 +282,27 @@ class MainActivity : ThemedActivity(),
     private var lastBottomInset: Int = 0
 
     private fun updateStatsBarAppearance(isLarge: Boolean) {
-        val radius = dp2px(28).toFloat()
-        val shapeBuilder = com.google.android.material.shape.ShapeAppearanceModel.builder()
-            .setTopLeftCorner(CornerFamily.ROUNDED, radius)
-            .setTopRightCorner(CornerFamily.ROUNDED, radius)
-        if (isLarge) {
-            shapeBuilder
-                .setBottomLeftCorner(CornerFamily.ROUNDED, radius)
-                .setBottomRightCorner(CornerFamily.ROUNDED, radius)
-        } else {
-            shapeBuilder
+        (binding.stats.background as? MaterialShapeDrawable)?.let { barBackground ->
+            val radius = dp2px(28).toFloat()
+            val newShape = barBackground.shapeAppearanceModel
+                .toBuilder()
+                .setTopLeftCorner(CornerFamily.ROUNDED, radius)
+                .setTopRightCorner(CornerFamily.ROUNDED, radius)
                 .setBottomLeftCorner(CornerFamily.ROUNDED, 0f)
                 .setBottomRightCorner(CornerFamily.ROUNDED, 0f)
+                .build()
+            barBackground.shapeAppearanceModel = newShape
         }
-        val barBackground = MaterialShapeDrawable(shapeBuilder.build()).apply {
-            fillColor = ColorStateList.valueOf(getColorAttr(R.attr.colorPrimary))
-            elevation = 0f
-        }
-        binding.stats.backgroundTintList = null
-        binding.stats.background = barBackground
         binding.stats.minimumHeight = 0
-        binding.stats.outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
-        binding.stats.clipToOutline = true
+        binding.stats.clipToOutline = false
 
         val lp = binding.stats.layoutParams as? androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams ?: return
-        val newWidth: Int
-        val newGravity: Int
-        val newLeft: Int
-        val newRight: Int
-        val newBottom: Int
-        val newBottomPad: Int
-        if (isLarge) {
-            val containerWidth = binding.coordinator.width.takeIf { it > 0 }
-                ?: dp2px(AdaptiveLayout.contentWidthDp(this))
-            val sideMargin = dp2px(16)
-            newWidth = (containerWidth - sideMargin * 2)
-                .coerceAtMost(dp2px(AdaptiveLayout.STATS_BAR_MAX_WIDTH_DP))
-                .coerceAtLeast(0)
-            newGravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            newLeft = sideMargin
-            newRight = sideMargin
-            newBottom = lastBottomInset + dp2px(12)
-            newBottomPad = 0
-        } else {
-            newWidth = ViewGroup.LayoutParams.MATCH_PARENT
-            newGravity = Gravity.BOTTOM
-            newLeft = 0
-            newRight = 0
-            newBottom = 0
-            newBottomPad = lastBottomInset
-        }
+        val newWidth = ViewGroup.LayoutParams.MATCH_PARENT
+        val newGravity = Gravity.BOTTOM
+        val newLeft = 0
+        val newRight = 0
+        val newBottom = 0
+        val newBottomPad = lastBottomInset
         if (binding.stats.paddingBottom != newBottomPad) {
             binding.stats.updatePadding(bottom = newBottomPad)
         }
@@ -350,6 +316,7 @@ class MainActivity : ThemedActivity(),
             lp.bottomMargin = newBottom
             binding.stats.layoutParams = lp
         }
+        binding.stats.configureLayout(isLarge, DataStore.fabStyle)
     }
 
     private fun setupMainWindowInsets() {

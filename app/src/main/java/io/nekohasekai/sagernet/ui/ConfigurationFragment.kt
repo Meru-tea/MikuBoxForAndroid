@@ -215,6 +215,24 @@ class ConfigurationFragment @JvmOverloads constructor(
         if (showDual) {
             rebuildSideGroupList()
         }
+        refreshProfileColumnLayout()
+    }
+
+    private fun updateSelectColumnMenuIcon() {
+        if (!select || !isToolbarInitialized()) return
+        val ctx = context ?: return
+        val item = toolbar.menu.findItem(R.id.action_toggle_columns) ?: return
+        val isDouble = DataStore.profileColumnsFor(ctx) >= 2
+        item.setIcon(
+            if (isDouble) R.drawable.ic_baseline_view_list_24 else R.drawable.ic_baseline_grid_view_24
+        )
+    }
+
+    fun refreshProfileColumnLayout() {
+        updateSelectColumnMenuIcon()
+        childFragmentManager.fragments.filterIsInstance<GroupFragment>().forEach {
+            it.applyProfileColumns()
+        }
     }
 
     private fun rebuildSideGroupList() {
@@ -293,6 +311,19 @@ class ConfigurationFragment @JvmOverloads constructor(
             toolbar.setNavigationIcon(R.drawable.ic_navigation_close)
             toolbar.setNavigationOnClickListener {
                 requireActivity().finish()
+            }
+            toolbar.menu.clear()
+            toolbar.inflateMenu(R.menu.profile_select_menu)
+            updateSelectColumnMenuIcon()
+            toolbar.setOnMenuItemClickListener { item ->
+                if (item.itemId == R.id.action_toggle_columns) {
+                    val ctx = context ?: return@setOnMenuItemClickListener true
+                    val next = if (DataStore.profileColumnsFor(ctx) >= 2) 1 else 2
+                    DataStore.setProfileColumnsFor(ctx, next)
+                    true
+                } else {
+                    false
+                }
             }
         }
 
@@ -373,6 +404,7 @@ class ConfigurationFragment @JvmOverloads constructor(
         if (::menuController.isInitialized) {
             menuController.refresh()
         }
+        refreshProfileColumnLayout()
     }
 
     override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
@@ -669,6 +701,14 @@ class ConfigurationFragment @JvmOverloads constructor(
             
             R.id.action_order_by_delay -> {
                 updateGroupOrder(GroupOrder.BY_DELAY)
+            }
+
+            R.id.action_columns_single -> {
+                DataStore.setProfileColumnsFor(requireContext(), 1)
+            }
+
+            R.id.action_columns_double -> {
+                DataStore.setProfileColumnsFor(requireContext(), 2)
             }
         }
     }
@@ -1300,20 +1340,33 @@ class ConfigurationFragment @JvmOverloads constructor(
             } else if (!::configurationListView.isInitialized) {
                 onViewCreated(requireView(), null)
             }
+            applyProfileColumns()
             configurationListView.requestFocus()
+        }
+
+        fun applyProfileColumns() {
+            if (!::configurationListView.isInitialized || !::layoutManager.isInitialized) return
+            val ctx = context ?: return
+            val targetSpan = DataStore.profileColumnsFor(ctx)
+            val grid = layoutManager as? FixedGridLayoutManager ?: return
+            val targetCompact = targetSpan >= 2
+            if (grid.spanCount == targetSpan && adapter?.isCompactGrid == targetCompact) return
+            grid.spanCount = targetSpan
+            adapter?.isCompactGrid = targetCompact
+            configurationListView.recycledViewPool.clear()
+            adapter?.notifyDataSetChanged()
+            configurationListView.invalidateItemDecorations()
         }
 
         override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
             if (!::proxyGroup.isInitialized) return
 
             configurationListView = view.findViewById(R.id.configuration_list)
-            val gridManager = io.nekohasekai.sagernet.utils.AdaptiveLayout.attachAdaptiveGrid(
-                configurationListView,
-                minItemWidthDp = 340,
-                maxSpan = 3,
-            )
+            val targetCols = DataStore.profileColumnsFor(requireContext())
+            val gridManager = FixedGridLayoutManager(configurationListView, targetCols)
+            configurationListView.layoutManager = gridManager
             layoutManager = gridManager
-            adapter = ConfigurationAdapter()
+            adapter = ConfigurationAdapter(isCompactGrid = targetCols >= 2)
             ProfileManager.addListener(adapter!!)
             GroupManager.addListener(adapter!!)
             configurationListView.adapter = adapter
@@ -1384,7 +1437,8 @@ class ConfigurationFragment @JvmOverloads constructor(
             undoManager.flush()
         }
 
-        inner class ConfigurationAdapter : RecyclerView.Adapter<ConfigurationHolder>(),
+        inner class ConfigurationAdapter(var isCompactGrid: Boolean = false) :
+            RecyclerView.Adapter<ConfigurationHolder>(),
             ProfileManager.Listener,
             GroupManager.Listener,
             UndoSnackbarManager.Interface<ProxyEntity> {
@@ -1409,14 +1463,26 @@ class ConfigurationFragment @JvmOverloads constructor(
 
             private fun getItemAt(index: Int) = getItem(configurationIdList[index])
 
+            override fun getItemViewType(position: Int): Int {
+                return if (isCompactGrid) VIEW_TYPE_COMPACT else VIEW_TYPE_NORMAL
+            }
+
             override fun onCreateViewHolder(
                 parent: ViewGroup,
                 viewType: Int,
             ): ConfigurationHolder {
-                return ConfigurationHolder(
-                    LayoutInflater.from(parent.context)
-                        .inflate(R.layout.layout_profile, parent, false)
-                )
+                val inflater = LayoutInflater.from(parent.context)
+                return if (viewType == VIEW_TYPE_COMPACT) {
+                    ConfigurationHolder(
+                        inflater.inflate(R.layout.layout_profile_compact, parent, false),
+                        isCompact = true
+                    )
+                } else {
+                    ConfigurationHolder(
+                        inflater.inflate(R.layout.layout_profile, parent, false),
+                        isCompact = false
+                    )
+                }
             }
 
             override fun getItemId(position: Int): Long {
@@ -1629,29 +1695,104 @@ class ConfigurationFragment @JvmOverloads constructor(
         val profileAccess = Mutex()
         val reloadAccess = Mutex()
 
-        inner class ConfigurationHolder(val view: View) : RecyclerView.ViewHolder(view),
-        PopupMenu.OnMenuItemClickListener {
+        inner class ConfigurationHolder(val view: View, val isCompact: Boolean = false) :
+            RecyclerView.ViewHolder(view),
+            PopupMenu.OnMenuItemClickListener {
 
         lateinit var entity: ProxyEntity
         var currentName = ""
+        private var isProfileStarted = false
 
+        val cardView: com.google.android.material.card.MaterialCardView? =
+            view as? com.google.android.material.card.MaterialCardView
         val profileName: TextView = view.findViewById(R.id.profile_name)
         val profileType: TextView = view.findViewById(R.id.profile_type)
-        val profileAddress: TextView = view.findViewById(R.id.profile_address)
+        val profileAddress: TextView? = view.findViewById(R.id.profile_address)
         val profileStatus: TextView = view.findViewById(R.id.profile_status)
         val trafficText: TextView = view.findViewById(R.id.traffic_text)
-        val selectedView: LinearLayout = view.findViewById(R.id.selected_view)
-        val editButton: ImageView = view.findViewById(R.id.edit)
-        val shareButton: ImageView = view.findViewById(R.id.share)
-        val removeButton: ImageView = view.findViewById(R.id.remove)
+        val trafficRow: View? = view.findViewById(R.id.traffic_row)
+        val selectedView: View = view.findViewById(R.id.selected_view)
+        val editButton: ImageView? = view.findViewById(R.id.edit)
+        val shareButton: ImageView? = view.findViewById(R.id.share)
+        val removeButton: ImageView? = view.findViewById(R.id.remove)
+        val moreButton: ImageView? = view.findViewById(R.id.more)
     
         private val TAG_SHEET_DEFAULT = "DEFAULT_BANNER_SHEET"
+
+        private fun deleteProfile(proxyEntity: ProxyEntity) {
+            adapter?.let { adapter ->
+                val index = adapter.configurationIdList.indexOf(proxyEntity.id)
+                if (index < 0) return@let
+                if (DataStore.confirmProfileDelete) {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.delete_confirm_prompt)
+                        .setPositiveButton(R.string.yes) { _, _ ->
+                            adapter.remove(index)
+                            undoManager.remove(index to proxyEntity)
+                        }
+                        .setNegativeButton(R.string.no, null)
+                        .showBlur()
+                } else {
+                    adapter.remove(index)
+                    undoManager.remove(index to proxyEntity)
+                }
+            }
+        }
+
+        private fun openShare(anchor: View) {
+            if (DataStore.disableBottomSheetHome) {
+                showSharePopupMenu(anchor)
+            } else {
+                showShareBottomSheet()
+            }
+        }
+
+        private fun showCompactMoreMenu(
+            anchor: View,
+            proxyEntity: ProxyEntity,
+            selectOrChain: Boolean
+        ) {
+            val popup = PopupMenu(requireContext(), anchor)
+            popup.menuInflater.inflate(R.menu.profile_card_more_menu, popup.menu)
+            popup.menu.findItem(R.id.action_profile_edit)?.isEnabled = !isProfileStarted
+            popup.menu.findItem(R.id.action_profile_delete)?.isEnabled = !isProfileStarted
+            popup.menu.findItem(R.id.action_profile_share)?.isVisible =
+                !selectOrChain && proxyEntity.nekoBean == null
+            popup.setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    R.id.action_profile_edit -> {
+                        anchor.context.startActivity(
+                            proxyEntity.settingIntent(
+                                anchor.context,
+                                proxyGroup.type == GroupType.SUBSCRIPTION
+                            )
+                        )
+                        true
+                    }
+                    R.id.action_profile_share -> {
+                        openShare(anchor)
+                        true
+                    }
+                    R.id.action_profile_delete -> {
+                        deleteProfile(proxyEntity)
+                        true
+                    }
+                    else -> false
+                }
+            }
+            popup.show()
+        }
 
         fun bind(proxyEntity: ProxyEntity, trafficData: TrafficData? = null) {
             val pf = parentFragment as? ConfigurationFragment ?: return
 
             entity = proxyEntity
             currentName = proxyEntity.displayName() ?: ""
+            isProfileStarted = false
+            selectedView.visibility = View.INVISIBLE
+            if (isCompact) {
+                cardView?.strokeWidth = 0
+            }
 
             if (select) {
                 view.setOnClickListener {
@@ -1667,7 +1808,12 @@ class ConfigurationFragment @JvmOverloads constructor(
                             lastSelected = DataStore.selectedProxy
                             DataStore.selectedProxy = proxyEntity.id
                             onMainDispatcher {
-                                selectedView.visibility = View.VISIBLE
+                                if (entity.id == proxyEntity.id) {
+                                    selectedView.visibility = View.VISIBLE
+                                    if (isCompact) {
+                                        cardView?.strokeWidth = dp2px(2)
+                                    }
+                                }
                             }
                         }
 
@@ -1700,28 +1846,42 @@ class ConfigurationFragment @JvmOverloads constructor(
             }
 
             val showTraffic = rx + tx != 0L
-            trafficText.isVisible = showTraffic
-            if (showTraffic) {
-                trafficText.text = view.context.getString(
-                    R.string.traffic,
-                    Formatter.formatFileSize(view.context, tx),
-                    Formatter.formatFileSize(view.context, rx)
-                )
+            val compactTraffic = if (showTraffic) {
+                "${Formatter.formatShortFileSize(view.context, tx)}↑ ${
+                    Formatter.formatShortFileSize(view.context, rx)
+                }↓"
+            } else {
+                ""
             }
 
-            var address = proxyEntity.displayAddress()
-            if (showTraffic && address.length >= 25) {
-                address = address.substring(0, 22) + "..."
+            if (isCompact) {
+                trafficText.isVisible = showTraffic
+                trafficText.text = compactTraffic
+                trafficRow?.isGone = !showTraffic || proxyEntity.status <= 0
+            } else {
+                trafficText.isVisible = showTraffic
+                if (showTraffic) {
+                    trafficText.text = view.context.getString(
+                        R.string.traffic,
+                        Formatter.formatFileSize(view.context, tx),
+                        Formatter.formatFileSize(view.context, rx)
+                    )
+                }
+
+                var address = proxyEntity.displayAddress()
+                if (showTraffic && address.length >= 25) {
+                    address = address.substring(0, 22) + "..."
+                }
+                if (proxyEntity.requireBean().name.isBlank() || !pf.alwaysShowAddress) {
+                    address = ""
+                }
+                profileAddress?.text = address
+                (trafficText.parent as View).isGone = (!showTraffic || proxyEntity.status <= 0) && address.isBlank()
             }
-            if (proxyEntity.requireBean().name.isBlank() || !pf.alwaysShowAddress) {
-                address = ""
-            }
-            profileAddress.text = address
-            (trafficText.parent as View).isGone = (!showTraffic || proxyEntity.status <= 0) && address.isBlank()
 
             if (proxyEntity.status <= 0) {
                 if (showTraffic) {
-                    profileStatus.text = trafficText.text
+                    profileStatus.text = if (isCompact) compactTraffic else trafficText.text
                     profileStatus.setTextColor(requireContext().getColorAttr(android.R.attr.textColorSecondary))
                     trafficText.text = ""
                 } else {
@@ -1746,53 +1906,45 @@ class ConfigurationFragment @JvmOverloads constructor(
                 profileStatus.setOnClickListener(null)
             }
 
-            editButton.setOnClickListener {
-                it.context.startActivity(proxyEntity.settingIntent(it.context, proxyGroup.type == GroupType.SUBSCRIPTION))
-            }
-
-            removeButton.setOnClickListener {
-                adapter?.let { adapter ->
-                    val index = adapter.configurationIdList.indexOf(proxyEntity.id)
-                    if (DataStore.confirmProfileDelete) {
-                        MaterialAlertDialogBuilder(requireContext())
-                            .setTitle(R.string.delete_confirm_prompt)
-                            .setPositiveButton(R.string.yes) { _, _ ->
-                                adapter.remove(index)
-                                undoManager.remove(index to proxyEntity)
-                            }
-                            .setNegativeButton(R.string.no, null)
-                            .showBlur()
-                    } else {
-                        adapter.remove(index)
-                        undoManager.remove(index to proxyEntity)
-                    }
-                }
-            }
-
             val selectOrChain = select || proxyEntity.type == ProxyEntity.TYPE_CHAIN
-            shareButton.isGone = selectOrChain
-            editButton.isGone = select
-            removeButton.isGone = select
-            proxyEntity.nekoBean?.apply { shareButton.isGone = true }
+            if (isCompact) {
+                moreButton?.isGone = select
+                moreButton?.setOnClickListener { anchor ->
+                    showCompactMoreMenu(anchor, proxyEntity, selectOrChain)
+                }
+            } else {
+                editButton?.setOnClickListener {
+                    it.context.startActivity(proxyEntity.settingIntent(it.context, proxyGroup.type == GroupType.SUBSCRIPTION))
+                }
+
+                removeButton?.setOnClickListener {
+                    deleteProfile(proxyEntity)
+                }
+
+                shareButton?.isGone = selectOrChain
+                editButton?.isGone = select
+                removeButton?.isGone = select
+                proxyEntity.nekoBean?.apply { shareButton?.isGone = true }
+            }
 
             runOnDefaultDispatcher {
                 val selected = (selectedItem?.id ?: DataStore.selectedProxy) == proxyEntity.id
                 val started = selected && DataStore.serviceState.started && DataStore.currentProfile == proxyEntity.id
             
                 onMainDispatcher {
-                    editButton.isEnabled = !started
-                    removeButton.isEnabled = !started
+                    if (entity.id != proxyEntity.id) return@onMainDispatcher
+                    isProfileStarted = started
+                    editButton?.isEnabled = !started
+                    removeButton?.isEnabled = !started
                     selectedView.visibility = if (selected) View.VISIBLE else View.INVISIBLE
+                    if (isCompact) {
+                        cardView?.strokeWidth = if (selected) dp2px(2) else 0
+                    }
                 
-                    if (!selectOrChain) {
-                        shareButton.isVisible = true                            
-                        shareButton.setOnClickListener { view ->
-                       
-                            if (DataStore.disableBottomSheetHome) {
-                                showSharePopupMenu(view)
-                            } else {
-                                showShareBottomSheet()
-                            }
+                    if (!isCompact && !selectOrChain) {
+                        shareButton?.isVisible = true                            
+                        shareButton?.setOnClickListener { anchor ->
+                            openShare(anchor)
                         }
                     }
                 }
@@ -1942,7 +2094,11 @@ class ConfigurationFragment @JvmOverloads constructor(
             (activity as MainActivity).snackbar(if (success) R.string.action_export_msg else R.string.action_export_err).show()
         }
     }
-    
+
+        companion object {
+            const val VIEW_TYPE_NORMAL = 0
+            const val VIEW_TYPE_COMPACT = 1
+        }
     }
 
     private val exportConfig =
@@ -2067,6 +2223,9 @@ class ConfigurationFragment @JvmOverloads constructor(
                             }
                             "custom_banner_uri", "custom_banner_blur_uri" -> {
                                 loadBanners()
+                            }
+                            Key.PROFILE_COLUMNS_PHONE, Key.PROFILE_COLUMNS_TABLET -> {
+                                refreshProfileColumnLayout()
                             }
                         }
                     }

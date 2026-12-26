@@ -20,7 +20,7 @@ class FabProgressBehavior(context: Context, attrs: AttributeSet?) :
         parent: CoordinatorLayout, child: CircularProgressIndicator,
         layoutDirection: Int,
     ): Boolean {
-        val size = parent.getDependencies(child).single().measuredHeight + child.trackThickness
+        val size = parent.getDependencies(child).single().measuredHeight + child.trackThickness * 2
         return if (child.indicatorSize != size) {
             child.indicatorSize = size
             true

@@ -1131,4 +1131,9 @@ A sing-box client for Android."</string>
     <string name="update_view_release">View Release</string>
     <string name="diversion_field_interval_sec">Test Interval (s)</string>
     <string name="diversion_field_tolerance_ms">Tolerance (ms)</string>
+    <string name="profile_list_columns_title">Node list layout</string>
+    <string name="profile_list_columns_single">Single column</string>
+    <string name="profile_list_columns_double">Two columns</string>
+    <string name="profile_list_columns_toggle">Switch node list layout</string>
+    <string name="profile_more_actions">More actions</string>
 </resources>

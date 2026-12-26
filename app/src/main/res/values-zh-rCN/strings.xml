@@ -1019,4 +1019,9 @@ HatsuneMikuUwU 开发组"</string>
     <string name="update_view_release">查看 Release</string>
     <string name="diversion_field_interval_sec">测速间隔 (秒)</string>
     <string name="diversion_field_tolerance_ms">防抖阈值 (ms)</string>
+    <string name="profile_list_columns_title">节点列表布局</string>
+    <string name="profile_list_columns_single">单列</string>
+    <string name="profile_list_columns_double">双列</string>
+    <string name="profile_list_columns_toggle">切换单列 / 双列</string>
+    <string name="profile_more_actions">更多操作</string>
 </resources>

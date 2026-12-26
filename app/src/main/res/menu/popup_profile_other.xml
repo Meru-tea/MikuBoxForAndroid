@@ -17,4 +17,13 @@
             </group>
         </menu>
     </item>
+
+    <item android:title="@string/profile_list_columns_title">
+        <menu>
+            <group android:checkableBehavior="single">
+                <item android:id="@+id/action_columns_single" android:title="@string/profile_list_columns_single" />
+                <item android:id="@+id/action_columns_double" android:title="@string/profile_list_columns_double" />
+            </group>
+        </menu>
+    </item>
 </menu>

@@ -666,4 +666,14 @@
         <item>@string/sniff_override</item>
     </string-array>
 
+    <string-array name="profile_list_columns_entries">
+        <item>@string/profile_list_columns_single</item>
+        <item>@string/profile_list_columns_double</item>
+    </string-array>
+
+    <string-array name="profile_list_columns_values">
+        <item>1</item>
+        <item>2</item>
+    </string-array>
+
 </resources>

@@ -82,6 +82,7 @@ class OtherMenuBottomSheet : BottomSheetDialogFragment() {
             state = BottomSheetBehavior.STATE_EXPANDED
             skipCollapsed = true
         }
+        io.nekohasekai.sagernet.utils.AdaptiveLayout.applyBottomSheetMaxWidth(dialog)
     }
     
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -133,6 +134,14 @@ class OtherMenuBottomSheet : BottomSheetDialogFragment() {
             GroupOrder.BY_NAME -> checkName?.isChecked = true
             GroupOrder.BY_DELAY -> checkDelay?.isChecked = true
         }
+
+        val checkColumnsSingle = view.findViewById<CheckedTextView>(R.id.action_columns_single)
+        val checkColumnsDouble = view.findViewById<CheckedTextView>(R.id.action_columns_double)
+        if (DataStore.profileColumnsFor(requireContext()) >= 2) {
+            checkColumnsDouble?.isChecked = true
+        } else {
+            checkColumnsSingle?.isChecked = true
+        }
         
         val menuContainerParent = view.findViewById<ViewGroup>(R.id.menu_container_parent) ?: view as ViewGroup
 
@@ -163,6 +172,8 @@ class OtherMenuBottomSheet : BottomSheetDialogFragment() {
             R.id.action_remove_duplicate,
             R.id.action_connection_tcp_ping,
             R.id.action_connection_url_test,
+            R.id.action_columns_single,
+            R.id.action_columns_double,
             R.id.action_order_origin,
             R.id.action_order_by_name,
             R.id.action_order_by_delay

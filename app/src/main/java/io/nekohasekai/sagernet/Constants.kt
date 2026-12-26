@@ -59,6 +59,8 @@ object Key {
 
     const val ACQUIRE_WAKE_LOCK = "acquireWakeLock"
     const val SHOW_BOTTOM_BAR = "showBottomBar"
+    const val PROFILE_COLUMNS_PHONE = "profile_columns_phone"
+    const val PROFILE_COLUMNS_TABLET = "profile_columns_tablet"
 
     const val ALLOW_INSECURE_ON_REQUEST = "allowInsecureOnRequest"
 

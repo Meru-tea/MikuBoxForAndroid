@@ -5,9 +5,14 @@ import android.content.Context
 import android.text.format.Formatter
 import android.util.AttributeSet
 import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.TooltipCompat
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomappbar.BottomAppBar
 import com.neko.marquee.text.AutoMarqueeTextView
@@ -27,10 +32,20 @@ class StatsBar @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null,
     defStyleAttr: Int = R.attr.bottomAppBarStyle,
 ) : BottomAppBar(context, attrs, defStyleAttr) {
+    private lateinit var statsContentPhone: View
+    private lateinit var statsPhoneSpeedGroup: View
+    private lateinit var statsContentTablet: View
+    private lateinit var centerSpacer: View
+    private lateinit var endSpacer: View
+    private lateinit var tabletSpeedZone: View
     private lateinit var statusText: AutoMarqueeTextView
+    private lateinit var statusTextTablet: AutoMarqueeTextView
     private lateinit var ipStatusText: AutoMarqueeTextView
+    private lateinit var ipStatusTextTablet: AutoMarqueeTextView
     private lateinit var txText: TextView
     private lateinit var rxText: TextView
+    private lateinit var txTextTablet: TextView
+    private lateinit var rxTextTablet: TextView
     private lateinit var behavior: YourBehavior
 
     var allowShow = true
@@ -70,17 +85,75 @@ class StatsBar @JvmOverloads constructor(
         }
     }
 
-    override fun setOnClickListener(l: OnClickListener?) {
-        statusText = findViewById(R.id.status)
+    private fun ensureViewsBound(): Boolean {
+        if (::statusText.isInitialized) return true
+        val status = findViewById<AutoMarqueeTextView>(R.id.status) ?: return false
+        statusText = status
+        statusTextTablet = findViewById(R.id.status_tablet)
         ipStatusText = findViewById(R.id.ip_status)
+        ipStatusTextTablet = findViewById(R.id.ip_status_tablet)
         txText = findViewById(R.id.tx)
         rxText = findViewById(R.id.rx)
+        txTextTablet = findViewById(R.id.tx_tablet)
+        rxTextTablet = findViewById(R.id.rx_tablet)
+        statsContentPhone = findViewById(R.id.stats_content_phone)
+        statsPhoneSpeedGroup = findViewById(R.id.stats_phone_speed_group)
+        statsContentTablet = findViewById(R.id.stats_content_tablet)
+        centerSpacer = findViewById(R.id.stats_tablet_center_spacer)
+        endSpacer = findViewById(R.id.stats_tablet_end_spacer)
+        tabletSpeedZone = findViewById(R.id.stats_tablet_speed_zone)
+        return true
+    }
+
+    override fun onFinishInflate() {
+        super.onFinishInflate()
+        ensureViewsBound()
+    }
+
+    override fun setOnClickListener(l: OnClickListener?) {
+        ensureViewsBound()
         super.setOnClickListener(l)
     }
 
+    fun configureLayout(isLarge: Boolean, fabStyle: Int) {
+        if (!ensureViewsBound()) return
+        statsContentPhone.isVisible = !isLarge
+        statsContentTablet.isVisible = isLarge
+        if (isLarge) {
+            val isEnd = fabStyle == FabStyle.End
+            centerSpacer.isVisible = !isEnd
+            endSpacer.isVisible = isEnd
+            tabletSpeedZone.updateLayoutParams<LinearLayout.LayoutParams> {
+                if (isEnd) {
+                    width = ViewGroup.LayoutParams.WRAP_CONTENT
+                    weight = 0f
+                    marginStart = dp2px(16)
+                } else {
+                    width = 0
+                    weight = 1f
+                    marginStart = 0
+                }
+            }
+        } else {
+            val rightPad = if (fabStyle == FabStyle.End) dp2px(80) else dp2px(92)
+            statsPhoneSpeedGroup.updatePadding(right = rightPad)
+        }
+    }
+
     private fun setStatus(text: CharSequence) {
+        if (!ensureViewsBound()) return
         statusText.text = text
+        statusTextTablet.text = text
         TooltipCompat.setTooltipText(this, text)
+    }
+
+    private fun setIpStatus(text: CharSequence?, visible: Boolean) {
+        if (!ensureViewsBound()) return
+        val value = text ?: ""
+        ipStatusText.text = value
+        ipStatusTextTablet.text = value
+        ipStatusText.visibility = if (visible) View.VISIBLE else View.GONE
+        ipStatusTextTablet.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     fun changeState(state: BaseService.State) {
@@ -101,8 +174,7 @@ class StatsBar @JvmOverloads constructor(
                     } else {
                         setStatus(baseStatus)
                     }
-                    ipStatusText.visibility = View.GONE
-                    ipStatusText.text = ""
+                    setIpStatus(null, false)
                 }
 
                 else -> {
@@ -110,8 +182,7 @@ class StatsBar @JvmOverloads constructor(
                     allowShow = false
                     performHide()
                     updateSpeed(0, 0)
-                    ipStatusText.visibility = View.GONE
-                    ipStatusText.text = ""
+                    setIpStatus(null, false)
                     setStatus(
                         context.getText(
                             when (state) {
@@ -128,16 +199,21 @@ class StatsBar @JvmOverloads constructor(
 
     @SuppressLint("SetTextI18n")
     fun updateSpeed(txRate: Long, rxRate: Long) {
-        txText.text = "▲  ${
+        if (!ensureViewsBound()) return
+        val txFormatted = "▲  ${
             context.getString(
                 R.string.speed, Formatter.formatFileSize(context, txRate)
             )
         }"
-        rxText.text = "▼  ${
+        val rxFormatted = "▼  ${
             context.getString(
                 R.string.speed, Formatter.formatFileSize(context, rxRate)
             )
         }"
+        txText.text = txFormatted
+        rxText.text = rxFormatted
+        txTextTablet.text = txFormatted
+        rxTextTablet.text = rxFormatted
     }
 
     private fun getFlagEmoji(countryCode: String): String {
@@ -194,9 +270,7 @@ class StatsBar @JvmOverloads constructor(
         val activity = context.findActivity() as? MainActivity ?: return
         isEnabled = false
         setStatus(app.getText(R.string.connection_test_testing))
-
-        ipStatusText.visibility = View.GONE
-        ipStatusText.text = ""
+        setIpStatus(null, false)
 
         runOnDefaultDispatcher {
             try {
@@ -218,11 +292,10 @@ class StatsBar @JvmOverloads constructor(
                             val ipInfo = getPublicIpInfo()
 
                             if (DataStore.showIpInTwoLine) {
-                                ipStatusText.text = ipInfo
-                                ipStatusText.visibility = View.VISIBLE
+                                setIpStatus(ipInfo, true)
                             } else {
                                 setStatus("$latencyResult • $ipInfo")
-                                ipStatusText.visibility = View.GONE
+                                setIpStatus(null, false)
                             }
                         }
                     }
@@ -233,8 +306,7 @@ class StatsBar @JvmOverloads constructor(
                 onMainDispatcher {
                     isEnabled = true
                     setStatus(app.getText(R.string.connection_test_testing))
-                    ipStatusText.visibility = View.GONE
-                    ipStatusText.text = ""
+                    setIpStatus(null, false)
                     activity.snackbar(
                         app.getString(
                             R.string.connection_test_error, e.readableMessage

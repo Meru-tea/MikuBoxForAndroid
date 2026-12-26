@@ -87,6 +87,11 @@ class ConfigurationMenuController(
                     popup.menu.findItem(R.id.action_order_by_delay)?.isChecked = true
             }
         }
+
+        val currentCols = DataStore.profileColumnsFor(fragment.requireContext())
+        popup.menu.findItem(
+            if (currentCols >= 2) R.id.action_columns_double else R.id.action_columns_single
+        )?.isChecked = true
         
         popup.setOnMenuItemClickListener { item ->
             fragment.onOtherOptionClicked(item.itemId)

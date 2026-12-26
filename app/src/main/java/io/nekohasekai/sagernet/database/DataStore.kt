@@ -162,6 +162,24 @@ object DataStore : OnPreferenceDataStoreChangeListener {
     var logBufSize by configurationStore.int(Key.LOG_BUF_SIZE) { 0 }
     var acquireWakeLock by configurationStore.boolean(Key.ACQUIRE_WAKE_LOCK)
     var fabStyle by configurationStore.stringToInt("fab_style") { 1 }
+    var profileColumnsPhone by configurationStore.int(Key.PROFILE_COLUMNS_PHONE) { 1 }
+    var profileColumnsTablet by configurationStore.int(Key.PROFILE_COLUMNS_TABLET) { 2 }
+
+    fun profileColumnsFor(context: android.content.Context): Int =
+        if (io.nekohasekai.sagernet.utils.AdaptiveLayout.isLargeScreen(context)) {
+            profileColumnsTablet.coerceIn(1, 2)
+        } else {
+            profileColumnsPhone.coerceIn(1, 2)
+        }
+
+    fun setProfileColumnsFor(context: android.content.Context, columns: Int) {
+        val clamped = columns.coerceIn(1, 2)
+        if (io.nekohasekai.sagernet.utils.AdaptiveLayout.isLargeScreen(context)) {
+            profileColumnsTablet = clamped
+        } else {
+            profileColumnsPhone = clamped
+        }
+    }
     var hideFromRecentApps by configurationStore.boolean("hide_from_recent_apps")
     
     var rulesGeositeUrl by configurationStore.string("rules_geosite_url") { "https://github.com/SagerNet/sing-geoip/releases/latest/download/geoip.db" }

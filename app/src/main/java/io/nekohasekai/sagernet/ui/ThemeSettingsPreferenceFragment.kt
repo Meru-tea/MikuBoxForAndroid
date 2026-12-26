@@ -819,6 +819,16 @@ class ThemeSettingsPreferenceFragment : PreferenceFragmentCompat() {
             }
         }
 
+        findPreference<SimpleMenuPreference>("profile_list_columns")?.apply {
+            value = DataStore.profileColumnsFor(requireContext()).toString()
+            setOnPreferenceChangeListener { _, newValue ->
+                val cols = (newValue as? String)?.toIntOrNull() ?: 1
+                DataStore.setProfileColumnsFor(requireContext(), cols)
+                value = cols.coerceIn(1, 2).toString()
+                true
+            }
+        }
+
         val layoutOffSwitchSummary = findPreference<SwitchPreference>("uwu_summary")
         layoutOffSwitchSummary?.apply {
             val targetLayoutKey = "uwu_summary"
@@ -1086,5 +1096,17 @@ class ThemeSettingsPreferenceFragment : PreferenceFragmentCompat() {
         } catch (ignored: Exception) {}
 
         return Uri.fromFile(destFile)
+    }
+
+    private fun syncProfileColumnsPreference() {
+        val ctx = context ?: return
+        findPreference<SimpleMenuPreference>("profile_list_columns")?.apply {
+            value = DataStore.profileColumnsFor(ctx).toString()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        syncProfileColumnsPreference()
     }
 }
