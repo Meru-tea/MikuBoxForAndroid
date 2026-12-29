@@ -53,7 +53,7 @@ import io.nekohasekai.sagernet.widget.DiversionAppWidgetProvider
 import io.nekohasekai.sagernet.utils.PackageCache
 import io.nekohasekai.sagernet.utils.showBlur
 import io.nekohasekai.sagernet.widget.ListListener
-import io.nekohasekai.sagernet.widget.StatsBar
+import io.nekohasekai.sagernet.widget.bindSecondaryStatsBar
 import io.nekohasekai.sagernet.widget.UndoSnackbarManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -248,6 +248,7 @@ class DiversionFragment : ToolbarFragment(R.layout.layout_diversion),
                 runOnDefaultDispatcher {
                     val created = DiversionManager.createRuleFromPreset(preset)
                     onMainDispatcher {
+                        if (!isAdded) return@onMainDispatcher
                         Toast.makeText(
                             requireContext(),
                             getString(R.string.diversion_preset_added, created.displayName()),
@@ -444,20 +445,8 @@ class DiversionFragment : ToolbarFragment(R.layout.layout_diversion),
     }
 
     fun attachStatsBarScrollBehavior(recyclerView: RecyclerView) {
-        val bottomAppBar = activity?.findViewById<StatsBar>(R.id.stats) ?: return
-        ViewCompat.setNestedScrollingEnabled(recyclerView, true)
-        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
-                val isConnected = DataStore.serviceState == BaseService.State.Connected
-                val showController = DataStore.showBottomBar
-                if (isConnected && showController) {
-                    if (dy > 6) bottomAppBar.performHide()
-                    else if (dy < -6) bottomAppBar.performShow()
-                } else {
-                    bottomAppBar.performHide()
-                }
-            }
-        })
+        if (!isAdded || view == null) return
+        bindSecondaryStatsBar(recyclerView, syncInitial = false)
     }
 }
 

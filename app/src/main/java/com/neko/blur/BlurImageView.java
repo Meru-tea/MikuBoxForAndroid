@@ -3,8 +3,11 @@ package com.neko.blur;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.renderscript.Allocation;
 import android.renderscript.Element;
 import android.renderscript.RenderScript;
@@ -78,13 +81,32 @@ public class BlurImageView extends AppCompatImageView {
         if (imageOnView == null)
             imageOnView = getDrawable();
 
+        if (imageOnView == null) return;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (radius > MIN_RADIUS && radius <= MAX_RADIUS) {
+                float effectRadius = Math.min(40f, Math.max(1f, (radius / Math.max(0.05f, defaultBitmapScale)) * 0.5f));
+                setRenderEffect(RenderEffect.createBlurEffect(effectRadius, effectRadius, Shader.TileMode.CLAMP));
+                invalidate();
+            } else if (radius == 0) {
+                setRenderEffect(null);
+                invalidate();
+            } else {
+                Log.e("BLUR", "actualRadius invalid: " + radius);
+            }
+            return;
+        }
+
         // max radius = 25
         if (radius > MIN_RADIUS && radius <= MAX_RADIUS) {
-
-            Bitmap blurred = blurRenderScript(((BitmapDrawable) imageOnView).getBitmap(), radius);
-            setImageBitmap(blurred);
-            invalidate();
-
+            if (imageOnView instanceof BitmapDrawable) {
+                Bitmap bitmap = ((BitmapDrawable) imageOnView).getBitmap();
+                if (bitmap != null && !bitmap.isRecycled()) {
+                    Bitmap blurred = blurRenderScript(bitmap, radius);
+                    setImageBitmap(blurred);
+                    invalidate();
+                }
+            }
         } else if (radius == 0) {
             setImageDrawable(imageOnView);
             invalidate();
@@ -94,22 +116,38 @@ public class BlurImageView extends AppCompatImageView {
     }
 
     private Bitmap blurRenderScript(Bitmap smallBitmap, int radius) {
+        int width = Math.max(1, Math.round(smallBitmap.getWidth() * defaultBitmapScale));
+        int height = Math.max(1, Math.round(smallBitmap.getHeight() * defaultBitmapScale));
 
-        int width  = Math.round(smallBitmap.getWidth() * defaultBitmapScale);
-        int height = Math.round(smallBitmap.getHeight() * defaultBitmapScale);
+        RenderScript renderScript = null;
+        ScriptIntrinsicBlur theIntrinsic = null;
+        Allocation tmpIn = null;
+        Allocation tmpOut = null;
+        try {
+            Bitmap inputBitmap = Bitmap.createScaledBitmap(smallBitmap, width, height, false);
+            Bitmap outputBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
 
-        Bitmap inputBitmap  = Bitmap.createScaledBitmap(smallBitmap, width, height, false);
-        Bitmap outputBitmap = Bitmap.createBitmap(inputBitmap);
+            renderScript = RenderScript.create(getContext());
+            theIntrinsic = ScriptIntrinsicBlur.create(renderScript, Element.U8_4(renderScript));
+            tmpIn = Allocation.createFromBitmap(renderScript, inputBitmap);
+            tmpOut = Allocation.createFromBitmap(renderScript, outputBitmap);
+            theIntrinsic.setRadius(radius);
+            theIntrinsic.setInput(tmpIn);
+            theIntrinsic.forEach(tmpOut);
+            tmpOut.copyTo(outputBitmap);
 
-        RenderScript renderScript = RenderScript.create(getContext());
-        ScriptIntrinsicBlur theIntrinsic = ScriptIntrinsicBlur.create(renderScript, Element.U8_4(renderScript));
-        Allocation tmpIn = Allocation.createFromBitmap(renderScript, inputBitmap);
-        Allocation tmpOut = Allocation.createFromBitmap(renderScript, outputBitmap);
-        theIntrinsic.setRadius(radius);
-        theIntrinsic.setInput(tmpIn);
-        theIntrinsic.forEach(tmpOut);
-        tmpOut.copyTo(outputBitmap);
-
-        return outputBitmap;
+            if (inputBitmap != smallBitmap) {
+                inputBitmap.recycle();
+            }
+            return outputBitmap;
+        } catch (Exception e) {
+            Log.e("BLUR", "RenderScript error", e);
+            return smallBitmap;
+        } finally {
+            if (tmpIn != null) tmpIn.destroy();
+            if (tmpOut != null) tmpOut.destroy();
+            if (theIntrinsic != null) theIntrinsic.destroy();
+            if (renderScript != null) renderScript.destroy();
+        }
     }
 }

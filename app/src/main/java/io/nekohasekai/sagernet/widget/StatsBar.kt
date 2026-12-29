@@ -10,10 +10,16 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.TooltipCompat
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
+import androidx.core.widget.NestedScrollView
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomappbar.BottomAppBar
 import com.neko.marquee.text.AutoMarqueeTextView
 import io.nekohasekai.sagernet.R
@@ -156,24 +162,33 @@ class StatsBar @JvmOverloads constructor(
         ipStatusTextTablet.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
+    private fun buildConnectedStatusText(): CharSequence {
+        val baseStatus = context.getString(R.string.vpn_connected)
+        val activeDiversions = runCatching {
+            io.nekohasekai.sagernet.database.DiversionManager.activeDiversionCount()
+        }.getOrDefault(0)
+        return if (activeDiversions > 0) {
+            context.getString(R.string.diversion_stats_active, baseStatus, activeDiversions)
+        } else {
+            baseStatus
+        }
+    }
+
     fun changeState(state: BaseService.State) {
         val activity = context.findLifecycleOwner() ?: return
         activity.lifecycleScope.launch(Dispatchers.Main) {
             delay(100L)
             when (state) {
                 BaseService.State.Connected -> {
-                    hideOnScroll = true
-                    allowShow = true
-                    performShow()
-                    val baseStatus = context.getString(R.string.vpn_connected)
-                    val activeDiversions = runCatching {
-                        io.nekohasekai.sagernet.database.DiversionManager.activeDiversionCount()
-                    }.getOrDefault(0)
-                    if (activeDiversions > 0) {
-                        setStatus(context.getString(R.string.diversion_stats_active, baseStatus, activeDiversions))
+                    val canShow = (context.findActivity() as? MainActivity)?.shouldShowStatsBar() ?: true
+                    hideOnScroll = canShow
+                    allowShow = canShow
+                    if (canShow) {
+                        performShow()
                     } else {
-                        setStatus(baseStatus)
+                        performHide()
                     }
+                    setStatus(buildConnectedStatusText())
                     setIpStatus(null, false)
                 }
 
@@ -231,15 +246,16 @@ class StatsBar @JvmOverloads constructor(
 
     private suspend fun getPublicIpInfo(): String {
         return withContext(Dispatchers.IO) {
+            var connection: HttpURLConnection? = null
             try {
                 val url = URL("https://speed.cloudflare.com/cdn-cgi/trace")
-                val connection = url.openConnection() as HttpURLConnection
+                connection = url.openConnection() as HttpURLConnection
                 connection.requestMethod = "GET"
                 connection.connectTimeout = 5000
                 connection.readTimeout = 5000
-                
+
                 connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36")
-                
+
                 val response = connection.inputStream.bufferedReader().use { it.readText() }
 
                 var ip = ""
@@ -262,6 +278,8 @@ class StatsBar @JvmOverloads constructor(
             } catch (e: Exception) {
                 e.printStackTrace()
                 context.getString(R.string.ip_info_failed)
+            } finally {
+                connection?.disconnect()
             }
         }
     }
@@ -285,11 +303,13 @@ class StatsBar @JvmOverloads constructor(
 
                 onMainDispatcher {
                     isEnabled = true
+                    if (!DataStore.serviceState.connected) return@onMainDispatcher
                     setStatus(latencyResult)
 
                     if (DataStore.connectionTestWithIp) {
                         activity.lifecycleScope.launch {
                             val ipInfo = getPublicIpInfo()
+                            if (!DataStore.serviceState.connected) return@launch
 
                             if (DataStore.showIpInTwoLine) {
                                 setIpStatus(ipInfo, true)
@@ -305,7 +325,13 @@ class StatsBar @JvmOverloads constructor(
                 Logs.w(e.toString())
                 onMainDispatcher {
                     isEnabled = true
-                    setStatus(app.getText(R.string.connection_test_testing))
+                    setStatus(
+                        if (DataStore.serviceState.connected) {
+                            buildConnectedStatusText()
+                        } else {
+                            app.getText(R.string.not_connected)
+                        }
+                    )
                     setIpStatus(null, false)
                     activity.snackbar(
                         app.getString(
@@ -316,4 +342,64 @@ class StatsBar @JvmOverloads constructor(
             }
         }
     }
+
+    fun syncSecondaryVisibility() {
+        val isConnected = DataStore.serviceState == BaseService.State.Connected
+        if (isConnected && DataStore.showBottomBar) {
+            allowShow = true
+            performShow()
+        } else {
+            allowShow = false
+            performHide()
+        }
+    }
+
+    fun handleSecondaryScroll(dy: Int) {
+        val isConnected = DataStore.serviceState == BaseService.State.Connected
+        if (isConnected && DataStore.showBottomBar) {
+            allowShow = true
+            if (dy > 6) performHide()
+            else if (dy < -6) performShow()
+        } else {
+            allowShow = false
+            performHide()
+        }
+    }
+}
+
+fun Fragment.bindSecondaryStatsBar(recyclerView: RecyclerView, syncInitial: Boolean = true) {
+    val bottomAppBar = activity?.findViewById<StatsBar>(R.id.stats) ?: return
+    if (syncInitial) {
+        bottomAppBar.syncSecondaryVisibility()
+    }
+    ViewCompat.setNestedScrollingEnabled(recyclerView, true)
+    val listener = object : RecyclerView.OnScrollListener() {
+        override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+            bottomAppBar.handleSecondaryScroll(dy)
+        }
+    }
+    recyclerView.addOnScrollListener(listener)
+    viewLifecycleOwner.lifecycle.addObserver(object : DefaultLifecycleObserver {
+        override fun onDestroy(owner: LifecycleOwner) {
+            recyclerView.removeOnScrollListener(listener)
+        }
+    })
+}
+
+fun Fragment.bindSecondaryStatsBar(scrollView: NestedScrollView, syncInitial: Boolean = true) {
+    val bottomAppBar = activity?.findViewById<StatsBar>(R.id.stats) ?: return
+    if (syncInitial) {
+        bottomAppBar.syncSecondaryVisibility()
+    }
+    ViewCompat.setNestedScrollingEnabled(scrollView, true)
+    scrollView.setOnScrollChangeListener(
+        NestedScrollView.OnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+            bottomAppBar.handleSecondaryScroll(scrollY - oldScrollY)
+        }
+    )
+    viewLifecycleOwner.lifecycle.addObserver(object : DefaultLifecycleObserver {
+        override fun onDestroy(owner: LifecycleOwner) {
+            scrollView.setOnScrollChangeListener(null as NestedScrollView.OnScrollChangeListener?)
+        }
+    })
 }

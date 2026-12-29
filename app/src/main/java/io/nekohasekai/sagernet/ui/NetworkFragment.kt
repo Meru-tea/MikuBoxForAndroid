@@ -9,7 +9,7 @@ import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.databinding.LayoutNetworkBinding
 import io.nekohasekai.sagernet.ktx.app
-import io.nekohasekai.sagernet.widget.StatsBar
+import io.nekohasekai.sagernet.widget.bindSecondaryStatsBar
 import com.neko.hostnamefinder.HostnameFinder
 import com.neko.hosttoip.HostToIP
 import com.neko.hostpotproxy.ui.ProxySettings
@@ -55,35 +55,9 @@ class NetworkFragment : NamedFragment(R.layout.layout_network) {
         }
 
         view.post {
-            val bottomAppBar = requireActivity().findViewById<StatsBar>(R.id.stats) ?: return@post
-
-            fun updateBottomBarVisibility() {
-                val isConnected = DataStore.serviceState == BaseService.State.Connected
-                val showController = DataStore.showBottomBar
-
-                if (!isConnected) {
-                    bottomAppBar.performHide()
-                } else {
-                    if (showController) bottomAppBar.performShow()
-                    else bottomAppBar.performHide()
-                }
-            }
-
-            updateBottomBarVisibility()
-
-            val scrollView = binding.root as? NestedScrollView
-            scrollView?.setOnScrollChangeListener(NestedScrollView.OnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-                val dy = scrollY - oldScrollY
-                val isConnected = DataStore.serviceState == BaseService.State.Connected
-                val showController = DataStore.showBottomBar
-
-                if (isConnected && showController) {
-                    if (dy > 6) bottomAppBar.performHide()
-                    else if (dy < -6) bottomAppBar.performShow()
-                } else {
-                    bottomAppBar.performHide()
-                }
-            })
+            if (!isAdded || getView() == null) return@post
+            val scrollView = binding.root as? NestedScrollView ?: return@post
+            bindSecondaryStatsBar(scrollView)
         }
     }
 }

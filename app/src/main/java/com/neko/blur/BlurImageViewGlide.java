@@ -4,8 +4,11 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.renderscript.Allocation;
 import android.renderscript.Element;
 import android.renderscript.RenderScript;
@@ -21,6 +24,7 @@ public class BlurImageViewGlide extends AppCompatImageView {
     private static final int MAX_RADIUS = 25;
     private int mBlurRadius = 0;
     private boolean isBlurring = false;
+    private Drawable mOriginalDrawable = null;
 
     public BlurImageViewGlide(Context context) {
         super(context);
@@ -43,6 +47,18 @@ public class BlurImageViewGlide extends AppCompatImageView {
             mBlurRadius = typedArray.getInteger(R.styleable.BlurImageView_blur_radius, 0);
             typedArray.recycle();
         }
+        applyRenderEffectIfSupported();
+    }
+
+    private void applyRenderEffectIfSupported() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (mBlurRadius > 0) {
+                float r = Math.min(mBlurRadius, MAX_RADIUS);
+                setRenderEffect(RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP));
+            } else {
+                setRenderEffect(null);
+            }
+        }
     }
 
     @Override
@@ -52,7 +68,15 @@ public class BlurImageViewGlide extends AppCompatImageView {
             return;
         }
 
-        if (mBlurRadius == 0 || drawable == null) {
+        mOriginalDrawable = drawable;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            super.setImageDrawable(drawable);
+            applyRenderEffectIfSupported();
+            return;
+        }
+
+        if (mBlurRadius <= 0 || drawable == null) {
             super.setImageDrawable(drawable);
             return;
         }
@@ -68,6 +92,7 @@ public class BlurImageViewGlide extends AppCompatImageView {
                 super.setImageDrawable(drawable);
             }
         } catch (Exception e) {
+            isBlurring = false;
             Log.e("BlurImageViewGlide", "Failed to blur", e);
             super.setImageDrawable(drawable);
         }
@@ -98,9 +123,21 @@ public class BlurImageViewGlide extends AppCompatImageView {
     }
 
     public void setBlur(int radius) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (this.mBlurRadius == radius) {
+                return;
+            }
+            this.mBlurRadius = radius;
+            applyRenderEffectIfSupported();
+            return;
+        }
+        if (this.mBlurRadius == radius && getDrawable() != null) {
+            return;
+        }
         this.mBlurRadius = radius;
-        if (getDrawable() != null) {
-            setImageDrawable(getDrawable()); 
+        Drawable source = mOriginalDrawable != null ? mOriginalDrawable : getDrawable();
+        if (source != null) {
+            setImageDrawable(source);
         }
     }
 
@@ -108,6 +145,10 @@ public class BlurImageViewGlide extends AppCompatImageView {
         if (radius > MAX_RADIUS) radius = MAX_RADIUS;
         if (radius < 1) radius = 1;
 
+        RenderScript renderScript = null;
+        ScriptIntrinsicBlur theIntrinsic = null;
+        Allocation tmpIn = null;
+        Allocation tmpOut = null;
         try {
             int width = Math.round(smallBitmap.getWidth() * defaultBitmapScale);
             int height = Math.round(smallBitmap.getHeight() * defaultBitmapScale);
@@ -116,25 +157,32 @@ public class BlurImageViewGlide extends AppCompatImageView {
             if (height <= 0) height = 1;
 
             Bitmap inputBitmap = Bitmap.createScaledBitmap(smallBitmap, width, height, false);
-            Bitmap outputBitmap = Bitmap.createBitmap(inputBitmap);
+            Bitmap outputBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
 
-            RenderScript renderScript = RenderScript.create(getContext());
-            ScriptIntrinsicBlur theIntrinsic = ScriptIntrinsicBlur.create(renderScript, Element.U8_4(renderScript));
-            Allocation tmpIn = Allocation.createFromBitmap(renderScript, inputBitmap);
-            Allocation tmpOut = Allocation.createFromBitmap(renderScript, outputBitmap);
-            
+            renderScript = RenderScript.create(getContext());
+            theIntrinsic = ScriptIntrinsicBlur.create(renderScript, Element.U8_4(renderScript));
+            tmpIn = Allocation.createFromBitmap(renderScript, inputBitmap);
+            tmpOut = Allocation.createFromBitmap(renderScript, outputBitmap);
+
             theIntrinsic.setRadius(radius);
             theIntrinsic.setInput(tmpIn);
             theIntrinsic.forEach(tmpOut);
-            
+
             tmpOut.copyTo(outputBitmap);
-            
-            renderScript.destroy(); 
-            
+
+            if (inputBitmap != smallBitmap) {
+                inputBitmap.recycle();
+            }
+
             return outputBitmap;
         } catch (Exception e) {
             Log.e("BlurImageViewGlide", "RenderScript Error", e);
             return smallBitmap;
+        } finally {
+            if (tmpIn != null) tmpIn.destroy();
+            if (tmpOut != null) tmpOut.destroy();
+            if (theIntrinsic != null) theIntrinsic.destroy();
+            if (renderScript != null) renderScript.destroy();
         }
     }
 }

@@ -22,7 +22,7 @@
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/banner_home"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/adaptive_banner_home_height"
+            android:layout_height="wrap_content"
             android:layout_marginBottom="16.0dip"
             android:layout_marginStart="16.0dip"
             android:layout_marginEnd="16.0dip"
@@ -31,29 +31,44 @@
             app:cardElevation="0.0dip"
             app:strokeColor="?colorCard"
             app:strokeWidth="3.0dip">
-            <com.neko.blur.BlurImageViewGlide
-                android:id="@+id/img_banner_home_blur"
-                android:layout_width="fill_parent"
-                android:layout_height="fill_parent"
-                android:src="@drawable/uwu_banner_home"
-                android:scaleType="centerCrop"
-                android:elevation="0.0dip" />
-            <View
-                android:background="@android:color/black"
-                android:layout_width="fill_parent"
-                android:layout_height="fill_parent"
-                android:alpha="0.2" />
-            <LinearLayout
-                android:gravity="center_vertical"
-                android:clipToPadding="false"
-                android:layout_width="fill_parent"
-                android:layout_height="match_parent"
-                android:baselineAligned="false">
-                <RelativeLayout
-                    android:padding="16.0dip"
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/adaptive_banner_home_height">
+                <com.neko.blur.BlurImageViewGlide
+                    android:id="@+id/img_banner_home_blur"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:src="@drawable/uwu_banner_home"
+                    android:scaleType="centerCrop"
+                    android:elevation="0.0dip"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent" />
+                <View
+                    android:background="@android:color/black"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:alpha="0.2"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent" />
+                <LinearLayout
+                    android:id="@+id/banner_home_text_group"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1.0">
+                    android:orientation="vertical"
+                    android:gravity="center_vertical"
+                    android:paddingStart="16.0dip"
+                    android:paddingEnd="12.0dip"
+                    android:paddingTop="14.0dip"
+                    android:paddingBottom="14.0dip"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@+id/banner_home_image_card"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent">
                     <com.neko.widget.ProfileBannerImageView
                         android:id="@+id/banner_profile"
                         android:layout_width="50.0dip"
@@ -67,48 +82,41 @@
                         android:textColor="@android:color/white"
                         android:ellipsize="marquee"
                         android:id="@+id/user_name"
-                        android:layout_width="fill_parent"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:singleLine="true"
-                        android:layout_below="@+id/banner_profile"
-                        android:layout_alignStart="@+id/banner_profile" />
+                        android:singleLine="true" />
                     <com.neko.marquee.text.Greetings
                         android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleSmall"
                         android:textSize="14.0sp"
                         android:textColor="@android:color/white"
-                        android:layout_width="fill_parent"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:singleLine="true"
-                        android:layout_below="@+id/user_name"
-                        android:layout_alignStart="@+id/user_name" />
-                </RelativeLayout>
+                        android:layout_marginTop="2.0dip"
+                        android:singleLine="true" />
+                </LinearLayout>
                 <com.google.android.material.card.MaterialCardView
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:paddingHorizontal="16.0dip"
-                    app:cardBackgroundColor="#00000000"
-                    app:cardCornerRadius="0.0dip"
-                    app:cardElevation="0.0dip">
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="@dimen/adaptive_banner_home_image_width"
+                    android:id="@+id/banner_home_image_card"
+                    android:layout_width="@dimen/adaptive_banner_home_image_width"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="@dimen/adaptive_banner_home_image_margin"
+                    android:layout_marginBottom="@dimen/adaptive_banner_home_image_margin"
+                    android:layout_marginEnd="@dimen/adaptive_banner_home_image_margin"
+                    app:cardBackgroundColor="@android:color/transparent"
+                    app:cardCornerRadius="14.0dip"
+                    app:cardElevation="0.0dip"
+                    app:strokeWidth="0.0dip"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent">
+                    <ImageView
+                        android:id="@+id/img_banner_home"
+                        android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:layout_marginTop="14.0dip"
-                        android:layout_marginBottom="0dp"
-                        android:layout_marginEnd="16.0dip"
-                        app:cardCornerRadius="14.0dip"
-                        app:cardElevation="0.0dip">
-                        <ImageView
-                            android:gravity="center"
-                            android:orientation="vertical"
-                            android:id="@+id/img_banner_home"
-                            android:layout_width="fill_parent"
-                            android:layout_height="fill_parent"
-                            android:src="@drawable/uwu_banner_image"
-                            android:scaleType="centerCrop"
-                            android:elevation="0.0dip" />
-                    </com.google.android.material.card.MaterialCardView>
+                        android:src="@drawable/uwu_banner_image"
+                        android:scaleType="centerCrop"
+                        android:elevation="0.0dip" />
                 </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
     <FrameLayout

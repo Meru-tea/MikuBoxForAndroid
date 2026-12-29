@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout
+<FrameLayout
     android:background="@android:color/transparent"
     android:layout_width="fill_parent"
-    android:layout_height="250.0dip"
+    android:layout_height="wrap_content"
     android:layout_marginTop="16.0dip"
     android:layout_marginBottom="6.0dip"
     android:minHeight="?android:listPreferredItemHeightSmall"
@@ -10,51 +10,69 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <com.google.android.material.card.MaterialCardView
         android:layout_width="fill_parent"
-        android:layout_height="250.0dip"
+        android:layout_height="wrap_content"
         android:layout_marginStart="16.0dip"
         android:layout_marginEnd="16.0dip"
         app:cardBackgroundColor="?attr/colorCard"
         app:cardCornerRadius="28.0dip"
-        app:cardElevation="0.0dip">
-        <ImageView
-            android:layout_gravity="end"
-            android:layout_width="wrap_content"
-            android:layout_height="fill_parent"
-            android:src="@drawable/uwu_addon_logo"
-            android:adjustViewBounds="true"
-            android:tint="?attr/colorPrimary" />
-        <ImageView
-            android:layout_gravity="end|center"
-            android:layout_width="wrap_content"
-            android:layout_height="fill_parent"
-            android:layout_marginTop="10.0dip"
-            android:layout_marginBottom="0.0dip"
-            android:src="@drawable/uwu_banner_image_2"
-            android:adjustViewBounds="true"
-            android:layout_marginEnd="-60.0dip" />
-        <LinearLayout
-            android:orientation="vertical"
-            android:layout_width="wrap_content"
+        app:cardElevation="0.0dip"
+        app:strokeWidth="0.0dip">
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="16.0dip">
-            <TextView
-                android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleMedium"
-                android:textSize="17.0sp"
-                android:textColor="?attr/colorOnSurfaceVariant"
+            android:minHeight="@dimen/adaptive_settings_banner_height">
+            <ImageView
+                android:layout_width="wrap_content"
+                android:layout_height="0dp"
+                android:src="@drawable/uwu_addon_logo"
+                android:adjustViewBounds="true"
+                android:tint="?attr/colorPrimary"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent" />
+            <ImageView
+                android:layout_width="wrap_content"
+                android:layout_height="0dp"
+                android:layout_marginTop="10.0dip"
+                android:translationX="48.0dip"
+                android:src="@drawable/uwu_banner_image_2"
+                android:adjustViewBounds="true"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent" />
+            <androidx.constraintlayout.widget.Guideline
+                android:id="@+id/settings_banner_text_end"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/uwu_banner_settings_title"
-                android:includeFontPadding="false" />
-            <TextView
-                android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleMedium"
-                android:textSize="21.0sp"
-                android:textColor="?attr/colorOnSurface"
-                android:layout_width="wrap_content"
+                android:orientation="vertical"
+                app:layout_constraintGuide_percent="0.64" />
+            <LinearLayout
+                android:orientation="vertical"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5.0dip"
-                android:text="@string/uwu_banner_settings_summary"
-                android:includeFontPadding="false"
-                android:layout_marginEnd="0.0dip" />
-        </LinearLayout>
+                android:padding="16.0dip"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toStartOf="@+id/settings_banner_text_end"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent">
+                <TextView
+                    android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleMedium"
+                    android:textSize="17.0sp"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/uwu_banner_settings_title"
+                    android:includeFontPadding="false" />
+                <TextView
+                    android:textAppearance="@style/TextAppearance.M3.Sys.Typescale.TitleMedium"
+                    android:textSize="21.0sp"
+                    android:textColor="?attr/colorOnSurface"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5.0dip"
+                    android:text="@string/uwu_banner_settings_summary"
+                    android:includeFontPadding="false" />
+            </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
     </com.google.android.material.card.MaterialCardView>
-</RelativeLayout>
+</FrameLayout>

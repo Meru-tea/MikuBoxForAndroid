@@ -138,6 +138,9 @@ class MainActivity : ThemedActivity(),
             displayFragmentWithId(currentNavId)
         } else {
             currentNavId = savedInstanceState.getInt(KEY_CURRENT_NAV_ID, R.id.nav_configuration)
+            binding.drawerLayout.post {
+                getActiveMainFragment()?.let { updateStatsBarForFragment(it) }
+            }
         }
 
         onBackPressedDispatcher.addCallback {
@@ -448,18 +451,14 @@ class MainActivity : ThemedActivity(),
 
     private fun scalePermanentDrawerBanner() {
         val bannerRoot = binding.permanentBannerNav.root
-        bannerRoot.findViewById<ImageView>(R.id.miku_ui)?.updateLayoutParams {
-            height = dp2px(52)
-        }
-        val heroCard = (bannerRoot as? ViewGroup)?.getChildAt(0) as? ViewGroup
-        (heroCard?.getChildAt(0))?.updateLayoutParams {
-            height = dp2px(124)
-        }
+        bannerRoot.findViewById<ImageView>(R.id.miku_ui)?.maxHeight = dp2px(50)
+        bannerRoot.findViewById<View>(R.id.nav_banner_hero_content)?.minimumHeight =
+            resources.getDimensionPixelSize(R.dimen.adaptive_nav_banner_height)
         listOf(R.id.title, R.id.title2, R.id.title3).forEach { id ->
-            bannerRoot.findViewById<TextView>(id)?.textSize = 22f
+            bannerRoot.findViewById<TextView>(id)?.textSize = 18f
         }
         listOf(R.id.summary, R.id.summary2, R.id.summary3).forEach { id ->
-            bannerRoot.findViewById<TextView>(id)?.textSize = 13f
+            bannerRoot.findViewById<TextView>(id)?.textSize = 12f
         }
     }
 
@@ -542,7 +541,7 @@ class MainActivity : ThemedActivity(),
     }
 
     private fun applyFontToMenuItem(menuItem: MenuItem, typeface: Typeface) {
-        val title = menuItem.title.toString()
+        val title = menuItem.title ?: return
         val spannableString = SpannableString(title)
 
         spannableString.setSpan(
@@ -665,11 +664,19 @@ class MainActivity : ThemedActivity(),
         supportFragmentManager.findFragmentByTag(tagForNavId(currentNavId))
             ?: supportFragmentManager.findFragmentById(R.id.fragment_holder)
 
+    fun shouldShowStatsBar(): Boolean {
+        val active = getActiveMainFragment()
+        return active == null || active is ConfigurationFragment || DataStore.showBottomBar
+    }
+
     private fun updateStatsBarForFragment(fragment: Fragment) {
-        if (fragment is ConfigurationFragment) {
+        if (fragment is ConfigurationFragment || DataStore.showBottomBar) {
             binding.stats.allowShow = true
             binding.fab.show()
-        } else if (!DataStore.showBottomBar) {
+            if (DataStore.serviceState == BaseService.State.Connected) {
+                binding.stats.performShow()
+            }
+        } else {
             binding.stats.allowShow = false
             binding.stats.performHide()
             binding.fab.hide()
@@ -888,7 +895,7 @@ class MainActivity : ThemedActivity(),
             .setPositiveButton(R.string.action_download) { _, _ ->
                 showDownloadDialog(pluginEntity)
             }
-            .setNeutralButton(android.R.string.cancel, null)
+            .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton(R.string.action_learn_more) { _, _ ->
                 launchCustomTab("https://matsuridayo.github.io/nb4a-plugin/")
             }
@@ -929,8 +936,9 @@ class MainActivity : ThemedActivity(),
         msg: String? = null,
         animate: Boolean = false,
     ) {
+        val previousState = DataStore.serviceState
         DataStore.serviceState = state
-        binding.fab.changeState(state, DataStore.serviceState, animate)
+        binding.fab.changeState(state, previousState, animate)
         binding.stats.changeState(state)
         if (msg != null) snackbar(getString(R.string.vpn_error, msg)).show()
     }
@@ -989,8 +997,19 @@ class MainActivity : ThemedActivity(),
     override fun onPreferenceDataStoreChanged(store: PreferenceDataStore, key: String) {
         runOnUiThread {
             when (key) {
-            	"disable_bottom_sheet_home" -> updateDrawerLockMode()
-            	Key.ENABLE_CLASH_API -> refreshNavMenu(DataStore.enableClashAPI)
+                "disable_bottom_sheet_home" -> updateDrawerLockMode()
+                Key.ENABLE_CLASH_API -> refreshNavMenu(DataStore.enableClashAPI)
+                Key.SHOW_BOTTOM_BAR -> getActiveMainFragment()?.let { updateStatsBarForFragment(it) }
+                "fab_style" -> {
+                    val mode = when (DataStore.fabStyle) {
+                        FabStyle.End -> FAB_ALIGNMENT_MODE_END
+                        else -> FAB_ALIGNMENT_MODE_CENTER
+                    }
+                    if (binding.stats.fabAlignmentMode != mode) {
+                        binding.stats.fabAlignmentMode = mode
+                    }
+                    updateStatsBarAppearance(isPersistentNavigationVisible())
+                }
                 Key.SERVICE_MODE -> onBinderDied()
                 Key.PROXY_APPS, Key.BYPASS_MODE, Key.INDIVIDUAL -> {
                     if (DataStore.serviceState.canStop) {

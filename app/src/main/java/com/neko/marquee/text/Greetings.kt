@@ -35,6 +35,7 @@ class Greetings @JvmOverloads constructor(
     private val fusedClient by lazy { LocationServices.getFusedLocationProviderClient(context) }
     
     private var weatherJob: Job? = null
+    private var activeLocationCallback: LocationCallback? = null
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     
     private val prefs by lazy { context.getSharedPreferences("neko_weather_cache", Context.MODE_PRIVATE) }
@@ -111,6 +112,13 @@ class Greetings @JvmOverloads constructor(
         try {
             context.unregisterReceiver(timeReceiver)
         } catch (e: Exception) {
+        }
+        activeLocationCallback?.let {
+            try {
+                fusedClient.removeLocationUpdates(it)
+            } catch (_: Exception) {
+            }
+            activeLocationCallback = null
         }
         weatherJob?.cancel()
         scope.coroutineContext.cancelChildren()
@@ -210,16 +218,33 @@ class Greetings @JvmOverloads constructor(
         }
         
         withContext(Dispatchers.Main) {
-             fusedClient.requestLocationUpdates(locationRequest, object : LocationCallback() {
+            activeLocationCallback?.let { fusedClient.removeLocationUpdates(it) }
+            val callback = object : LocationCallback() {
                 override fun onLocationResult(result: LocationResult) {
                     fusedClient.removeLocationUpdates(this)
+                    if (activeLocationCallback === this) {
+                        activeLocationCallback = null
+                    }
                     val loc = result.lastLocation
                     scope.launch(Dispatchers.IO) {
                         if (loc != null) fetchWeatherByCoords(loc.latitude, loc.longitude, null)
                         else fetchWeatherByCity("Tokyo")
                     }
                 }
-            }, android.os.Looper.getMainLooper())
+            }
+            activeLocationCallback = callback
+            fusedClient.requestLocationUpdates(locationRequest, callback, android.os.Looper.getMainLooper())
+        }
+    }
+
+    private fun readUrlWithTimeout(urlString: String): String {
+        val connection = URL(urlString).openConnection() as java.net.HttpURLConnection
+        return try {
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 10_000
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
         }
     }
 
@@ -227,7 +252,7 @@ class Greetings @JvmOverloads constructor(
         withContext(Dispatchers.IO) {
             try {
                 val encodedCity = URLEncoder.encode(city, "UTF-8")
-                val geoResponse = URL("https://geocoding-api.open-meteo.com/v1/search?name=$encodedCity").readText()
+                val geoResponse = readUrlWithTimeout("https://geocoding-api.open-meteo.com/v1/search?name=$encodedCity")
                 val geoJson = JSONObject(geoResponse)
                 val results = geoJson.optJSONArray("results")
                 
@@ -264,9 +289,9 @@ class Greetings @JvmOverloads constructor(
                 }
             }
 
-            val response = URL(
+            val response = readUrlWithTimeout(
                 "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current_weather=true"
-            ).readText()
+            )
             
             val current = JSONObject(response).getJSONObject("current_weather")
             

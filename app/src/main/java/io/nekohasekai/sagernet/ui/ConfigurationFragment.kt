@@ -144,7 +144,7 @@ class ConfigurationFragment @JvmOverloads constructor(
 
     private var bannerLayoutListener: OnPreferenceDataStoreChangeListener? = null
 
-    val alwaysShowAddress by lazy { DataStore.alwaysShowAddress }
+    val alwaysShowAddress get() = DataStore.alwaysShowAddress
 
     override fun syncNavigationIcon() {
         if (select) {
@@ -430,7 +430,15 @@ class ConfigurationFragment @JvmOverloads constructor(
             DataStore.configurationStore.unregisterChangeListener(it)
         }
         bannerLayoutListener = null
-        
+        DataStore.profileCacheStore.unregisterChangeListener(this)
+        if (::groupPager.isInitialized) {
+            groupPager.unregisterOnPageChangeCallback(updateSelectedCallback)
+        }
+        if (::adapter.isInitialized) {
+            GroupManager.removeListener(adapter)
+            ProfileManager.removeListener(adapter)
+        }
+
         super.onDestroyView()
     }
 
@@ -1156,9 +1164,16 @@ class ConfigurationFragment @JvmOverloads constructor(
                 var set = false
                 if (selectedGroup > 0L) {
                     selectedGroupIndex = newGroupList.indexOfFirst { it.id == selectedGroup }
-                    set = true
-                } else if (groupList.size == 1) {
-                    selectedGroup = groupList[0].id
+                    if (selectedGroupIndex < 0 && newGroupList.isNotEmpty()) {
+                        selectedGroupIndex = 0
+                        if (!select) {
+                            DataStore.selectedGroup = newGroupList[0].id
+                        }
+                    }
+                    set = selectedGroupIndex >= 0
+                } else if (newGroupList.size == 1) {
+                    selectedGroup = newGroupList[0].id
+                    selectedGroupIndex = 0
                     if (DataStore.selectedGroup != selectedGroup) {
                         DataStore.selectedGroup = selectedGroup
                     }
@@ -1167,16 +1182,20 @@ class ConfigurationFragment @JvmOverloads constructor(
                 val runFunc = if (now) activity?.let { it::runOnUiThread } else groupPager::post
                 if (runFunc != null) {
                     runFunc {
-                        groupList = newGroupList
-                        notifyDataSetChanged()
-                        if (set) groupPager.setCurrentItem(selectedGroupIndex, false)
-                        val hideTab = groupList.size < 2
-                        tabLayout.isGone = hideTab
-                        groupTabCard?.isGone = hideTab || isDualPaneGroups
-                        toolbar.elevation = if (hideTab) 0F else dp2px(4).toFloat()
-                        rebuildSideGroupList()
-                        if (!select) {
-                            groupPager.registerOnPageChangeCallback(updateSelectedCallback)
+                        if (isAdded && view != null) {
+                            groupList = newGroupList
+                            notifyDataSetChanged()
+                            if (set && selectedGroupIndex in groupList.indices) {
+                                groupPager.setCurrentItem(selectedGroupIndex, false)
+                            }
+                            val hideTab = groupList.size < 2
+                            tabLayout.isGone = hideTab
+                            groupTabCard?.isGone = hideTab || isDualPaneGroups
+                            toolbar.elevation = if (hideTab) 0F else dp2px(4).toFloat()
+                            rebuildSideGroupList()
+                            if (!select) {
+                                groupPager.registerOnPageChangeCallback(updateSelectedCallback)
+                            }
                         }
                     }
                 }
@@ -1228,21 +1247,23 @@ class ConfigurationFragment @JvmOverloads constructor(
 
 
         override suspend fun groupRemoved(groupId: Long) {
-            val index = groupList.indexOfFirst { it.id == groupId }
-            if (index == -1) return
-
             tabLayout.post {
+                val index = groupList.indexOfFirst { it.id == groupId }
+                if (index == -1) return@post
                 groupList.removeAt(index)
                 notifyItemRemoved(index)
+                val hideTab = groupList.size < 2
+                tabLayout.isGone = hideTab
+                groupTabCard?.isGone = hideTab || isDualPaneGroups
                 rebuildSideGroupList()
             }
         }
 
         override suspend fun groupUpdated(group: ProxyGroup) {
-            val index = groupList.indexOfFirst { it.id == group.id }
-            if (index == -1) return
-
             tabLayout.post {
+                val index = groupList.indexOfFirst { it.id == group.id }
+                if (index == -1) return@post
+                groupList[index] = group
                 tabLayout.getTabAt(index)?.text = group.displayName()
                 rebuildSideGroupList()
             }
@@ -1361,6 +1382,11 @@ class ConfigurationFragment @JvmOverloads constructor(
         override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
             if (!::proxyGroup.isInitialized) return
 
+            adapter?.let {
+                ProfileManager.removeListener(it)
+                GroupManager.removeListener(it)
+            }
+
             configurationListView = view.findViewById(R.id.configuration_list)
             val targetCols = DataStore.profileColumnsFor(requireContext())
             val gridManager = FixedGridLayoutManager(configurationListView, targetCols)
@@ -1373,8 +1399,8 @@ class ConfigurationFragment @JvmOverloads constructor(
             configurationListView.setItemViewCacheSize(20)
 
             if (!select) {
-
-                undoManager = UndoSnackbarManager(activity as MainActivity, adapter!!)
+                val mainActivity = activity as? MainActivity ?: return
+                undoManager = UndoSnackbarManager(mainActivity, adapter!!)
 
                 ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
                     ItemTouchHelper.UP or ItemTouchHelper.DOWN or ItemTouchHelper.START or ItemTouchHelper.END,
@@ -1583,16 +1609,15 @@ class ConfigurationFragment @JvmOverloads constructor(
 
             override suspend fun onUpdated(profile: ProxyEntity, noTraffic: Boolean) {
                 if (profile.groupId != proxyGroup.id) return
-                val index = configurationIdList.indexOf(profile.id)
-                if (index < 0) return
                 configurationListView.post {
+                    val index = configurationIdList.indexOf(profile.id)
+                    if (index < 0) return@post
                     if (::undoManager.isInitialized) {
                         undoManager.flush()
                     }
+                    val oldProfile = configurationList[profile.id]
                     configurationList[profile.id] = profile
                     notifyItemChanged(index)
-                    //
-                    val oldProfile = configurationList[profile.id]
                     if (noTraffic && oldProfile != null) {
                         runOnDefaultDispatcher {
                             onUpdated(
@@ -1626,10 +1651,10 @@ class ConfigurationFragment @JvmOverloads constructor(
 
             override suspend fun onRemoved(groupId: Long, profileId: Long) {
                 if (groupId != proxyGroup.id) return
-                val index = configurationIdList.indexOf(profileId)
-                if (index < 0) return
 
                 configurationListView.post {
+                    val index = configurationIdList.indexOf(profileId)
+                    if (index < 0) return@post
                     configurationIdList.removeAt(index)
                     configurationList.remove(profileId)
                     notifyItemRemoved(index)
@@ -1941,7 +1966,7 @@ class ConfigurationFragment @JvmOverloads constructor(
                         cardView?.strokeWidth = if (selected) dp2px(2) else 0
                     }
                 
-                    if (!isCompact && !selectOrChain) {
+                    if (!isCompact && !selectOrChain && proxyEntity.nekoBean == null) {
                         shareButton?.isVisible = true                            
                         shareButton?.setOnClickListener { anchor ->
                             openShare(anchor)
@@ -2174,7 +2199,11 @@ class ConfigurationFragment @JvmOverloads constructor(
                 bannerImageView?.tag = targetTag
             }
 
-            val targetTagBlur = targetTag + "_BLUR"
+            val targetTagBlur = if (bannerBlurUriString.isNullOrBlank()) {
+                TAG_HOME_BANNER_DEFAULT + "_BLUR"
+            } else {
+                bannerBlurUriString + "_BLUR"
+            }
             val currentTagBlur = bannerBlurImageView?.tag
 
             if (currentTagBlur != targetTagBlur) {
@@ -2221,7 +2250,7 @@ class ConfigurationFragment @JvmOverloads constructor(
                                 val show = DataStore.showBannerLayout
                                 bannerHome?.visibility = if (show) View.VISIBLE else View.GONE
                             }
-                            "custom_banner_uri", "custom_banner_blur_uri" -> {
+                            "custom_banner_uri", "custom_banner_blur_uri", "show_horizontal_menu" -> {
                                 loadBanners()
                             }
                             Key.PROFILE_COLUMNS_PHONE, Key.PROFILE_COLUMNS_TABLET -> {

@@ -1,6 +1,12 @@
 <resources>
-    <dimen name="adaptive_banner_home_height">148dp</dimen>
-    <dimen name="adaptive_banner_home_image_width">116dp</dimen>
-    <dimen name="adaptive_nav_banner_height">148dp</dimen>
+    <dimen name="adaptive_banner_home_height">156dp</dimen>
+    <dimen name="adaptive_banner_home_image_width">132dp</dimen>
+    <dimen name="adaptive_banner_home_image_margin">12dp</dimen>
+    <dimen name="adaptive_nav_banner_height">152dp</dimen>
+    <dimen name="adaptive_nav_banner_logo_max_height">56dp</dimen>
+    <dimen name="adaptive_nav_banner_title_size">19sp</dimen>
+    <dimen name="adaptive_nav_banner_summary_size">13sp</dimen>
+    <dimen name="adaptive_settings_banner_height">196dp</dimen>
+    <dimen name="adaptive_banner_profile_height">210dp</dimen>
     <dimen name="adaptive_collapse_toolbar_height">156dp</dimen>
 </resources>

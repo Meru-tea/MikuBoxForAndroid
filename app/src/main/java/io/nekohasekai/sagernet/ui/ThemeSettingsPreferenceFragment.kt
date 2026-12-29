@@ -553,11 +553,7 @@ class ThemeSettingsPreferenceFragment : PreferenceFragmentCompat() {
             }
         }
 
-        findPreference<SimpleMenuPreference>("fab_style")!!.setOnPreferenceChangeListener { _, _ ->
-            requireActivity().apply {
-                finish()
-                startActivity(intent)
-            }
+        findPreference<SimpleMenuPreference>("fab_style")?.setOnPreferenceChangeListener { _, _ ->
             true
         }
 

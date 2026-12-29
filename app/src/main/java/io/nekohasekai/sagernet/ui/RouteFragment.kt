@@ -24,6 +24,7 @@ import io.nekohasekai.sagernet.ktx.*
 import io.nekohasekai.sagernet.widget.ListListener
 import io.nekohasekai.sagernet.widget.UndoSnackbarManager
 import io.nekohasekai.sagernet.widget.StatsBar
+import io.nekohasekai.sagernet.widget.bindSecondaryStatsBar
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.utils.showBlur
 import io.nekohasekai.sagernet.ui.bottomsheet.RouteMenuBottomSheet
@@ -70,41 +71,8 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route),
         undoManager = UndoSnackbarManager(activity, ruleAdapter)
 
         view.post {
-            val bottomAppBar = requireActivity().findViewById<StatsBar>(R.id.stats) ?: return@post
-
-            fun updateBottomBarVisibility() {
-                val isConnected = DataStore.serviceState == BaseService.State.Connected
-                val showController = DataStore.showBottomBar
-
-                if (!isConnected) {
-                    bottomAppBar.performHide()
-                } else {
-                    if (showController) bottomAppBar.performShow()
-                    else bottomAppBar.performHide()
-                }
-            }
-
-            updateBottomBarVisibility()
-
-            if (ruleListView != null) {
-                ViewCompat.setNestedScrollingEnabled(ruleListView, true)
-
-                ruleListView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                    override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                        super.onScrolled(recyclerView, dx, dy)
-
-                        val isConnected = DataStore.serviceState == BaseService.State.Connected
-                        val showController = DataStore.showBottomBar
-
-                        if (isConnected && showController) {
-                            if (dy > 6) bottomAppBar.performHide()
-                            else if (dy < -6) bottomAppBar.performShow()
-                        } else {
-                            bottomAppBar.performHide()
-                        }
-                    }
-                })
-            }
+            if (!isAdded || getView() == null) return@post
+            bindSecondaryStatsBar(ruleListView)
         }
 
         ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, ItemTouchHelper.START) {
@@ -299,9 +267,9 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route),
         }
 
         override suspend fun onUpdated(rule: RuleEntity) {
-            val index = ruleList.indexOfFirst { it.id == rule.id }
-            if (index == -1) return
             ruleListView.post {
+                val index = ruleList.indexOfFirst { it.id == rule.id }
+                if (index == -1) return@post
                 ruleList[index] = rule
                 ruleAdapter.notifyItemChanged(index + 1)
                 needReload()
@@ -309,15 +277,15 @@ class RouteFragment : ToolbarFragment(R.layout.layout_route),
         }
 
         override suspend fun onRemoved(ruleId: Long) {
-            val index = ruleList.indexOfFirst { it.id == ruleId }
-            if (index == -1) {
-                onMainDispatcher {
+            ruleListView.post {
+                val index = ruleList.indexOfFirst { it.id == ruleId }
+                if (index == -1) {
+                    needReload()
+                } else {
+                    ruleList.removeAt(index)
+                    ruleAdapter.notifyItemRemoved(index + 1)
                     needReload()
                 }
-            } else ruleListView.post {
-                ruleList.removeAt(index)
-                ruleAdapter.notifyItemRemoved(index + 1)
-                needReload()
             }
         }
 

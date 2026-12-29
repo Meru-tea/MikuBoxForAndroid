@@ -45,6 +45,7 @@ import java.lang.NumberFormatException
 import java.util.*
 import io.nekohasekai.sagernet.bg.BaseService
 import io.nekohasekai.sagernet.widget.StatsBar
+import io.nekohasekai.sagernet.widget.bindSecondaryStatsBar
 import io.nekohasekai.sagernet.utils.showBlur
 import io.nekohasekai.sagernet.utils.Theme
 import io.nekohasekai.sagernet.ui.bottomsheet.GroupMenuBottomSheet
@@ -92,41 +93,8 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
         undoManager = UndoSnackbarManager(activity, groupAdapter)
 
         view.post {
-            val bottomAppBar = requireActivity().findViewById<StatsBar>(R.id.stats) ?: return@post
-
-            fun updateBottomBarVisibility() {
-                val isConnected = DataStore.serviceState == BaseService.State.Connected
-                val showController = DataStore.showBottomBar
-
-                if (!isConnected) {
-                    bottomAppBar.performHide()
-                } else {
-                    if (showController) bottomAppBar.performShow()
-                    else bottomAppBar.performHide()
-                }
-            }
-
-            updateBottomBarVisibility()
-
-            if (groupListView != null) {
-                ViewCompat.setNestedScrollingEnabled(groupListView, true)
-
-                groupListView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                    override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                        super.onScrolled(recyclerView, dx, dy)
-
-                        val isConnected = DataStore.serviceState == BaseService.State.Connected
-                        val showController = DataStore.showBottomBar
-
-                        if (isConnected && showController) {
-                            if (dy > 6) bottomAppBar.performHide()
-                            else if (dy < -6) bottomAppBar.performShow()
-                        } else {
-                            bottomAppBar.performHide()
-                        }
-                    }
-                })
-            }
+            if (!isAdded || getView() == null) return@post
+            bindSecondaryStatsBar(groupListView)
         }
 
         ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
@@ -321,11 +289,11 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
         }
 
         override suspend fun groupAdd(group: ProxyGroup) {
-            groupList.add(group)
             delay(300L)
 
             onMainDispatcher {
                 undoManager.flush()
+                groupList.add(group)
                 notifyItemInserted(groupList.size - 1)
 
                 if (group.type == GroupType.SUBSCRIPTION) {
@@ -335,42 +303,43 @@ class GroupFragment : ToolbarFragment(R.layout.layout_group),
         }
 
         override suspend fun groupRemoved(groupId: Long) {
-            val index = groupList.indexOfFirst { it.id == groupId }
-            if (index == -1) return
+            val remainingCount = SagerDatabase.groupDao.allGroups().size
             onMainDispatcher {
                 undoManager.flush()
-                if (SagerDatabase.groupDao.allGroups().size <= 2) {
+                if (remainingCount <= 2) {
                     runOnDefaultDispatcher {
                         reload()
                     }
                 } else {
-                    groupList.removeAt(index)
-                    notifyItemRemoved(index)
+                    val index = groupList.indexOfFirst { it.id == groupId }
+                    if (index != -1) {
+                        groupList.removeAt(index)
+                        notifyItemRemoved(index)
+                    }
                 }
             }
         }
 
         override suspend fun groupUpdated(group: ProxyGroup) {
-            val index = groupList.indexOfFirst { it.id == group.id }
-            if (index == -1) {
-                reload()
-                return
-            }
-            groupList[index] = group
             onMainDispatcher {
+                val index = groupList.indexOfFirst { it.id == group.id }
+                if (index == -1) {
+                    runOnDefaultDispatcher { reload() }
+                    return@onMainDispatcher
+                }
                 undoManager.flush()
-
+                groupList[index] = group
                 notifyItemChanged(index)
             }
         }
 
         override suspend fun groupUpdated(groupId: Long) {
-            val index = groupList.indexOfFirst { it.id == groupId }
-            if (index == -1) {
-                reload()
-                return
-            }
             onMainDispatcher {
+                val index = groupList.indexOfFirst { it.id == groupId }
+                if (index == -1) {
+                    runOnDefaultDispatcher { reload() }
+                    return@onMainDispatcher
+                }
                 notifyItemChanged(index)
             }
         }

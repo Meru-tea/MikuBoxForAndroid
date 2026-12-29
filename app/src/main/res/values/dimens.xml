@@ -19,7 +19,13 @@
     <dimen name="adaptive_readable_form_max_width">760dp</dimen>
     <dimen name="adaptive_stats_bar_max_width">640dp</dimen>
     <dimen name="adaptive_banner_home_height">170dp</dimen>
-    <dimen name="adaptive_banner_home_image_width">120dp</dimen>
-    <dimen name="adaptive_nav_banner_height">180dp</dimen>
+    <dimen name="adaptive_banner_home_image_width">140dp</dimen>
+    <dimen name="adaptive_banner_home_image_margin">14dp</dimen>
+    <dimen name="adaptive_nav_banner_height">172dp</dimen>
+    <dimen name="adaptive_nav_banner_logo_max_height">64dp</dimen>
+    <dimen name="adaptive_nav_banner_title_size">21sp</dimen>
+    <dimen name="adaptive_nav_banner_summary_size">14sp</dimen>
+    <dimen name="adaptive_settings_banner_height">220dp</dimen>
+    <dimen name="adaptive_banner_profile_height">260dp</dimen>
     <dimen name="adaptive_collapse_toolbar_height">200dp</dimen>
 </resources>
